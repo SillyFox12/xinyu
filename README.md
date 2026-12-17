@@ -74,6 +74,10 @@ Open [the game](http://127.0.0.1:3000). Restart the server after changing enviro
 
 Open the notebook, choose new words or the full deck, and click **Export to Anki**. Import the downloaded .apkg in Anki. The server uses the original character’s Edge voice for each card. English-lock cards play the sentence. Phrase cards play the selected expression and include the captured scene on the back. The .apkg contains the image itself, so the game server need not be running when you review it. The front shows Hanzi and its source sentence. The back contains the reading, English, context and sentence pinyin. When Edge speech is unavailable, use the TSV option. In Anki select a Basic note type, tab separator, HTML enabled, and map the two columns to Front and Back. Exports track download initiation. If you cancel a browser download, choose the full deck to repeat it. Search only filters the displayed list.
 
+## Get involved
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for language, creative and code contributions. To report a vulnerability privately, follow [SECURITY.md](SECURITY.md).
+
 ## Tests and development
 
 ```powershell
