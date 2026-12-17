@@ -1,0 +1,106 @@
+import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {ArrowRight,Check,ChevronRight,Download,Heart,LockKeyhole,Search,Sparkles,X,MapPin} from 'lucide-react';
+import {characters,milestones,primers,stages,type Character,type Id} from '../data/characters';
+import {mastered,isEnglishLock,type Progress,type Word} from '../lib/gameEngine';
+import {selectWords,tsv} from '../lib/ankiExport';
+import {Sound} from './Sound';
+
+export const spritePath=(c:Character,m=0)=>'/sprites/'+c.id+'/'+m+'.svg';
+export function sprite(c:Character,m=0){
+ return artwork(spritePath(c,m));
+}
+function artwork(path:string){
+ return (globalThis as {xinyuArt?:Record<string,string>}).xinyuArt?.[path]||path;
+}
+export function Avatar({c}:{c:Character}){return <img className="avatar" src={sprite(c)} alt=""/>}
+export function Modal({title,children,close,kind}:{title:string;children:ReactNode;close:()=>void;kind:string}){
+ const ref=useRef<HTMLDialogElement>(null);
+ useEffect(()=>{
+  const el=ref.current!;el.showModal();
+  return ()=>el.close();
+ },[]);
+ return <dialog className={kind} ref={ref} aria-label={title} onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===ref.current)close()}}>
+  <section><button className="close" aria-label="Close" onClick={close}><X size={19}/></button>{children}</section>
+ </dialog>
+}
+export function Briefing({c,p,close,first}:{c:Character;p:Progress;close:()=>void;first:boolean}){
+ return <Modal title="Stage Briefing" kind="brief" close={close}>
+  <div className="cover" style={{backgroundImage:'url("'+sprite(c,(p.stage-1)*25)+'")'}}>
+   <div className="place"><MapPin size={14}/>{c.scene}</div>
+   <div className="coverText"><span>{c.hsk}　·　{c.level}</span><h2>{c.name} <small>{c.hanzi}</small></h2>{c.role}</div>
+  </div>
+  <div className="primer">
+   <div className="eyebrow">Stage briefing　/　0{p.stage}</div>
+   <h1>{stages[p.stage-1]}</h1>
+   <p>Try one of these phrases for <strong><Heart size={14} fill="currentColor"/> +3 affection</strong> per turn.</p>
+   <div className="phrases">{primers[p.stage-1].map(([h,py,en],i)=><div className="phrase" key={h}>
+    <div className="num">{String(i+1).padStart(2,'0')}</div><div><b lang="zh">{h}</b><small>{py}</small></div><span>{en}</span><Sound c={c} text={h}/>
+   </div>)}</div>
+   <button className="primary" onClick={close}>{first?'Start chatting':'Back to chat'}<ArrowRight size={18}/></button>
+  </div>
+ </Modal>
+}
+export function Partners({change,stories,id}:{change:(id:Id)=>void;stories:Record<Id,Progress>;id:Id}){
+ return <><div className="eyebrow">Characters</div><h2>Choose a partner</h2>
+ {characters.map(c=><button className={'partner '+(c.id===id?'active':'')} key={c.id} onClick={()=>change(c.id)}>
+  <Avatar c={c}/><div><b>{c.name} · {c.hanzi}</b><small>{c.hsk} · {c.max_english_words} EN · Stage {stories[c.id].stage} · ♥ {stories[c.id].affection}%</small>
+  <span>{c.topics.join(' · ')}</span></div>{c.id===id?<Check/>:<ChevronRight/>}
+ </button>)}</>
+}
+export function Gallery({c,p}:{c:Character;p:Progress}){
+ const [show,set]=useState(0);
+ return <><div className="eyebrow">{c.name}　/　{p.gallery.length} of 4</div><h2>Gallery</h2>
+ {show?<button className="largeArt" onClick={()=>set(0)}><img src={sprite(c,show)} alt={c.name+' outfit'}/>Back to gallery</button>:
+ <div className="gallery">{milestones.map((m,i)=><button key={m} disabled={!p.gallery.includes(m)} onClick={()=>set(m)}>
+ {p.gallery.includes(m)?<img src={sprite(c,m)} alt=""/>:<span><LockKeyhole size={26}/>{m} affection</span>}
+ {['Rose garden','Blue hour','Wisteria','Starry night'][i]}</button>)}</div>}</>
+}
+function download(blob:Blob,name:string){
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+export function Notebook({words,mark}:{words:Word[];mark:(selected:Word[])=>void}){
+ const [query,search]=useState(''),[onlyNew,toggle]=useState(true),[busy,wait]=useState(false),[message,note]=useState('');
+ const selected=selectWords(words,onlyNew);
+ const clean=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+ const visible=words.filter(w=>clean([w.english,w.hanzi,w.pinyin,w.source_sentence_hanzi,w.character_name].join(' ')).includes(clean(query.trim()))).reverse();
+ const standalone='xinyuArt' in globalThis;
+ async function save(textOnly:boolean){
+  wait(true);note('');
+  try{
+   if(textOnly)download(new Blob([tsv(selected)],{type:'text/tab-separated-values;charset=utf-8'}),'Xinyu.tsv');
+   else{
+    const res=await fetch('/api/anki',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(selected)});
+    if(!res.ok)throw Error();
+    const blob=await res.blob();
+    if(!blob.size)throw Error();
+    download(blob,'Xinyu.apkg');
+   }
+   mark(selected);note('Download started for '+selected.length+' cards.');
+  }catch{note('Audio deck unavailable. Try the text-only TSV export.')}finally{wait(false)}
+ }
+ return <><div className="eyebrow">Sentence mining　/　{words.length} {words.length===1?'word':'words'}</div><h2>Vocabulary notebook</h2>
+ <label className="search"><Search size={17}/><input aria-label="Search notebook" placeholder="Search English, Hanzi or Pinyin" value={query} onChange={e=>search(e.target.value)}/></label>
+ <div className="entries">{!visible.length&&<div className="empty"><Sparkles/><h3>{words.length?'No matching words':'Your first word awaits'}</h3>
+ {!words.length&&<p>Select 1–15 characters in a reply and choose <b>+ Save Chunk</b>. You can also type “我喜欢喝 coffee。” to learn 咖啡. Use either kind of entry in three messages to master it.</p>}</div>}
+ {visible.map(w=><article key={w.id}>
+ {isEnglishLock(w)?
+  <div className="word"><b>{w.english}</b><LockKeyhole size={14} aria-label="Locked"/><ArrowRight size={15}/><b lang="zh">{w.hanzi}</b>{w.pinyin}<Sound c={characters.find(c=>c.name===w.character_name)!} text={w.hanzi}/></div>:
+  <div className="savedChunk">
+   {w.image_url&&<img alt={w.character_name+' scene'} src={artwork(w.image_url)}/>}
+   <div><div className="chunkTitle"><b lang="zh">{w.hanzi}</b><span>Chunk</span></div>
+    <small>{w.pinyin}</small>{w.english}
+   </div>
+   <Sound c={characters.find(c=>c.name===w.character_name)!} text={w.hanzi}/>
+  </div>}
+ <div lang="zh">{w.source_sentence_hanzi}</div><small>{w.source_sentence_pinyin}</small><p>{w.context_note}</p>
+ <small>{w.character_name} · {new Date(w.learned_at).toLocaleDateString()} {w.exported_to_anki?' · Exported':''}</small>
+ <strong>{mastered(w)?'✓ Mastered':w.mandarin_usage_count+'/3 uses'}</strong>
+ </article>)}</div>
+ <footer><select aria-label="Export selection" value={onlyNew?'new':'all'} onChange={e=>toggle(e.target.value==='new')}>
+ <option value="new">Export unexported words only</option><option value="all">Export full deck</option></select>
+ <button className="primary" disabled={!selected.length||busy} onClick={()=>save(standalone)}><Download size={17}/>{busy?'Preparing…':'Export to Anki ('+(standalone?'.tsv':'.apkg')+') · '+selected.length}</button>
+ {!standalone&&<button disabled={!selected.length||busy} onClick={()=>save(true)}>Text only (.tsv)</button>}
+ <small role="status">{message}</small></footer></>
+}

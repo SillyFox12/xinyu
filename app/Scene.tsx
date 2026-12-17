@@ -1,0 +1,39 @@
+import {useEffect,useRef} from 'react';
+import {Heart,MapPin,LockKeyhole,Flag,ChevronDown,ChevronRight,Check} from 'lucide-react';
+import {milestones,questIds,quests,stages,type Character} from '../data/characters';
+import type {Progress} from '../lib/gameEngine';
+import type {ChatTurnResponse} from '../lib/chat';
+import {sprite} from './Panels';
+export function Scene({c,p,mood,open}:{c:Character;p:Progress;mood:ChatTurnResponse['emotion_state'];open:(s:'Gallery'|'Phrasebook')=>void}){
+ const tasks=useRef<HTMLDetailsElement>(null);
+ useEffect(()=>{
+  const narrow=matchMedia('(max-width:800px)');
+  const resize=()=>{if(tasks.current)tasks.current.open=!narrow.matches};
+  resize();
+  narrow.addEventListener('change',resize);
+  return ()=>narrow.removeEventListener('change',resize);
+ },[]);
+ const goal=p.stage===1?'Complete all five and reach 30 affection.':p.stage===2?'Reach 65 affection for After hours.':'Reach 100 affection to complete your gallery.';
+ return <aside>
+ <section className="card profile">
+ <div className={'portrait '+mood} style={{backgroundImage:'url("'+sprite(c,(p.stage-1)*25)+'")'}}>
+ <div className="place"><MapPin size={14}/>{c.scene}</div>
+ <div className="mood">{mood==='neutral'?c.hsk:mood}</div>
+ <div className="coverText"><h2>{c.name} <small>{c.hanzi}</small></h2>{c.role}</div>
+ </div>
+ <div className="affection">
+ <div className="flex items-center justify-between"><b><Heart fill="currentColor" size={17}/>Affection</b><span><strong>{p.affection}</strong> / 100</span></div>
+ <button className="segments" aria-label="View affection milestones" onClick={()=>open('Gallery')}>
+ {milestones.map(m=><span key={m}><i style={{width:Math.max(0,Math.min(100,4*(p.affection-m+25)))+'%'}}/><small className={p.gallery.includes(m)?'won':''}>{p.gallery.includes(m)?<Check/>:<LockKeyhole/>}{m}</small></span>)}
+ </button></div>
+ </section>
+ <details className="card tasks" ref={tasks}>
+ <summary><Flag size={17}/><b>Stage {p.stage} · {p.stage===1?'Micro-quests':stages[p.stage-1]}</b>
+ <span>{p.stage===1?p.quests.length+' / 5':p.affection+'%'}</span><ChevronDown size={15}/></summary>
+ <div className="taskBody">
+ {p.stage===1&&quests.map((q,i)=><button key={q} className={p.quests.includes(questIds[i])?'done':''} onClick={()=>open('Phrasebook')}>
+ <i>{p.quests.includes(questIds[i])&&<Check size={13}/>}</i>{q}<ChevronRight size={14}/></button>)}
+ <small>{goal}</small></div>
+ </details>
+ </aside>
+}

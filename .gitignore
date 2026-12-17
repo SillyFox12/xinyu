@@ -1,0 +1,18 @@
+node_modules/
+.next/
+.env*
+!.env.example
+.check/
+test-results/
+playwright-report/
+next-env.d.ts
+*.tsbuildinfo
+*.zip
+Xinyu.html
+# Local soundtrack (see MUSIC.md)
+/sfx/*.[mM][pP]3
+/sfx/*.[wW][aA][vV]
+/sfx/*.[oO][gG][gG]
+/public/sfx/*.[mM][pP]3
+/public/sfx/*.[wW][aA][vV]
+/public/sfx/*.[oO][gG][gG]
