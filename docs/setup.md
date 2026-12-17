@@ -1,10 +1,10 @@
 # Setup and privacy
 
-For scripted practice in a browser, follow the [quickstart](../README.md#quickstart). For the options below, clone the repository or extract the full source ZIP and open a terminal in its root folder.
+[Download Xinyu.html](https://github.com/SillyFox12/xinyu/releases/download/v0.1.0/Xinyu.html) and open it in a browser for free scripted practice. The download omits the optional [soundtrack](../MUSIC.md). For a local server, follow the [source quickstart](../README.md#quickstart).
 
 ## Standalone practice
 
-Run `npm install` and then `npm run practice` with Node.js 24. Open the generated **Xinyu.html** in your browser. You can reopen it without starting a server. This version always uses scripted dialogue, even when an API key is configured.
+To build your own copy, open a terminal in the project folder. Run `npm install` and then `npm run practice` with Node.js 24. Open the generated **Xinyu.html** in your browser. You can reopen it without starting a server. This version always uses scripted dialogue, even when an API key is configured.
 
 ## AI chat on Windows
 
