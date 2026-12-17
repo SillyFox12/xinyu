@@ -21,7 +21,7 @@ npm install
 npm run dev -- -H 127.0.0.1
 ```
 
-Open [the local game](http://127.0.0.1:3000). Leave the API key unset for scripted practice. See the [README](README.md) for optional AI and speech setup. Use the development server to preview source changes. The Windows launcher uses a prebuilt interface.
+Open [the local game](http://127.0.0.1:3000). Leave the API key unset for scripted practice. See the [setup guide](docs/setup.md) for optional AI and speech setup. Use the development server to preview source changes. The Windows launcher uses a prebuilt interface.
 
 | If you want to change | Start with |
 | --- | --- |
@@ -45,6 +45,8 @@ npx playwright install chromium
 npm run e2e
 npm run build
 ```
+
+See [tests and implementation notes](docs/development.md) for test coverage, local services and game rules.
 
 For documentation-only changes, preview the Markdown and check the links instead.
 
