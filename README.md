@@ -1,6 +1,10 @@
 # Xinyu 心语
 
-A Mandarin conversation game built with Next.js App Router, React, TypeScript, Tailwind CSS and Lucide. Meet Lin Xiaoyu at a café, Su Fei at a dance studio, or Ye Lan at a lounge. Each has a separate story. All three share your vocabulary notebook.
+Xinyu is an open-source, AI-powered language-learning game. Download it, modify it, create your own characters, or build something entirely new.
+
+Play scripted practice for free or bring your own OpenRouter API key for live conversations. Your provider may charge for usage. An affordable hosted edition and direct sponsorships for community contributors are planned.
+
+The first language is Mandarin. Meet Lin Xiaoyu at a café, Su Fei at a dance studio, or Ye Lan at a lounge. Each has a separate story. All three share your vocabulary notebook.
 
 ## AI chat on Windows
 
