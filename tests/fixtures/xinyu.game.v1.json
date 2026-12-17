@@ -1,0 +1,257 @@
+{
+  "id": "su",
+  "bgmVolume": 0.62,
+  "bgmMuted": true,
+  "pinyin": false,
+  "highlightChunks": false,
+  "stories": {
+    "lin": {
+      "affection": 28,
+      "stage": 1,
+      "quests": [
+        "identity_anchoring",
+        "preferences_feelings"
+      ],
+      "gallery": [
+        25
+      ],
+      "seen": [],
+      "turns": [
+        {
+          "text": "我叫小安。",
+          "reply": {
+            "character_reply_hanzi": "小安，你喜欢喝什么？",
+            "character_reply_pinyin": "Xiǎo'ān, nǐ xǐhuan hē shénme?",
+            "english_translation": "What do you like to drink, Xiao'an?",
+            "affection_delta": 6,
+            "emotion_state": "happy",
+            "completed_micro_quests": [
+              "identity_anchoring"
+            ],
+            "newly_learned_words": [],
+            "grammar_correction": {
+              "user_original": "我叫小安。",
+              "has_error": false,
+              "corrected_hanzi": "",
+              "corrected_pinyin": "",
+              "error_type": "none",
+              "short_explanation": ""
+            },
+            "reply_hints": [
+              {
+                "tone": "Sweet",
+                "hanzi": "我喜欢喝茶。",
+                "pinyin": "Wǒ xǐhuan hē chá.",
+                "english": "I like tea."
+              },
+              {
+                "tone": "Playful",
+                "hanzi": "你猜！",
+                "pinyin": "Nǐ cāi!",
+                "english": "Guess!"
+              },
+              {
+                "tone": "Bold",
+                "hanzi": "你呢？",
+                "pinyin": "Nǐ ne?",
+                "english": "And you?"
+              }
+            ]
+          },
+          "gain": 9,
+          "bonus": 3
+        },
+        {
+          "text": "我喜欢喝coffee。",
+          "reply": {
+            "character_reply_hanzi": "你常喝咖啡吗？",
+            "character_reply_pinyin": "Nǐ cháng hē kāfēi ma?",
+            "english_translation": "Do you drink coffee often?",
+            "affection_delta": 6,
+            "emotion_state": "happy",
+            "completed_micro_quests": [
+              "preferences_feelings"
+            ],
+            "newly_learned_words": [
+              {
+                "english": "coffee",
+                "hanzi": "咖啡",
+                "pinyin": "kāfēi",
+                "context_note": "Use 杯 for a cup.",
+                "source_sentence_hanzi": "我喜欢喝咖啡。",
+                "source_sentence_pinyin": "Wǒ xǐhuan hē kāfēi."
+              }
+            ],
+            "grammar_correction": {
+              "user_original": "我喜欢喝coffee。",
+              "has_error": false,
+              "corrected_hanzi": "",
+              "corrected_pinyin": "",
+              "error_type": "none",
+              "short_explanation": ""
+            },
+            "reply_hints": [
+              {
+                "tone": "Sweet",
+                "hanzi": "偶尔喝。",
+                "pinyin": "Ǒu'ěr hē.",
+                "english": "Sometimes."
+              },
+              {
+                "tone": "Playful",
+                "hanzi": "每天都喝！",
+                "pinyin": "Měitiān dōu hē!",
+                "english": "Every day!"
+              },
+              {
+                "tone": "Bold",
+                "hanzi": "一起喝吧！",
+                "pinyin": "Yìqǐ hē ba!",
+                "english": "Let's have some together!"
+              }
+            ]
+          },
+          "gain": 9,
+          "bonus": 3
+        },
+        {
+          "text": "我喜欢很喝咖啡。",
+          "reply": {
+            "character_reply_hanzi": "说实话，我也喜欢。",
+            "character_reply_pinyin": "Shuō shíhuà, wǒ yě xǐhuan.",
+            "english_translation": "Honestly, I like it too.",
+            "affection_delta": 6,
+            "emotion_state": "happy",
+            "completed_micro_quests": [],
+            "newly_learned_words": [],
+            "grammar_correction": {
+              "user_original": "我喜欢很喝咖啡。",
+              "has_error": true,
+              "corrected_hanzi": "我很喜欢喝咖啡。",
+              "corrected_pinyin": "Wǒ hěn xǐhuan hē kāfēi.",
+              "error_type": "word_order",
+              "short_explanation": "Place 很 before 喜欢."
+            },
+            "reply_hints": [
+              {
+                "tone": "Sweet",
+                "hanzi": "真巧！",
+                "pinyin": "Zhēn qiǎo!",
+                "english": "What a coincidence!"
+              },
+              {
+                "tone": "Playful",
+                "hanzi": "真的吗？",
+                "pinyin": "Zhēn de ma?",
+                "english": "Really?"
+              },
+              {
+                "tone": "Bold",
+                "hanzi": "周末有空吗？",
+                "pinyin": "Zhōumò yǒu kòng ma?",
+                "english": "Free this weekend?"
+              }
+            ]
+          },
+          "gain": 9,
+          "bonus": 3,
+          "practiced": true
+        }
+      ]
+    },
+    "su": {
+      "affection": 9,
+      "stage": 1,
+      "quests": [
+        "time_planning"
+      ],
+      "gallery": [],
+      "seen": [],
+      "turns": [
+        {
+          "text": "周末有空吗？",
+          "reply": {
+            "character_reply_hanzi": "周六下午可以。",
+            "character_reply_pinyin": "Zhōuliù xiàwǔ kěyǐ.",
+            "english_translation": "Saturday afternoon works.",
+            "affection_delta": 6,
+            "emotion_state": "happy",
+            "completed_micro_quests": [
+              "time_planning"
+            ],
+            "newly_learned_words": [],
+            "grammar_correction": {
+              "user_original": "周末有空吗？",
+              "has_error": false,
+              "corrected_hanzi": "",
+              "corrected_pinyin": "",
+              "error_type": "none",
+              "short_explanation": ""
+            },
+            "reply_hints": [
+              {
+                "tone": "Sweet",
+                "hanzi": "好的。",
+                "pinyin": "Hǎo de.",
+                "english": "Okay."
+              },
+              {
+                "tone": "Playful",
+                "hanzi": "太好了！",
+                "pinyin": "Tài hǎo le!",
+                "english": "Great!"
+              },
+              {
+                "tone": "Bold",
+                "hanzi": "一起跳舞吧！",
+                "pinyin": "Yìqǐ tiàowǔ ba!",
+                "english": "Let's dance!"
+              }
+            ]
+          },
+          "gain": 9,
+          "bonus": 3
+        }
+      ]
+    },
+    "ye": {
+      "affection": 0,
+      "stage": 1,
+      "quests": [],
+      "gallery": [],
+      "seen": [],
+      "turns": []
+    }
+  },
+  "learnedWords": [
+    {
+      "english": "coffee",
+      "hanzi": "咖啡",
+      "pinyin": "kāfēi",
+      "context_note": "Use 杯 for a cup.",
+      "source_sentence_hanzi": "我喜欢喝咖啡。",
+      "source_sentence_pinyin": "Wǒ xǐhuan hē kāfēi.",
+      "id": "coffee",
+      "entry_type": "chinglish_lock",
+      "character_name": "Lin Xiaoyu",
+      "learned_at": "2026-12-14T10:00:00.000Z",
+      "mandarin_usage_count": 1,
+      "exported_to_anki": true
+    },
+    {
+      "id": "chunk:说实话",
+      "entry_type": "harvested_chunk",
+      "hanzi": "说实话",
+      "pinyin": "shuō shíhuà",
+      "english": "to be honest",
+      "context_note": "Introduce a candid opinion.",
+      "source_sentence_hanzi": "说实话，我也喜欢。",
+      "source_sentence_pinyin": "Shuō shíhuà, wǒ yě xǐhuan.",
+      "image_url": "/sprites/lin/25.svg",
+      "character_name": "Lin Xiaoyu",
+      "learned_at": "2026-12-14T10:01:00.000Z",
+      "mandarin_usage_count": 0,
+      "exported_to_anki": false
+    }
+  ]
+}
