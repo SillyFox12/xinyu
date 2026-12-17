@@ -76,7 +76,7 @@ Open the notebook, choose new words or the full deck, and click **Export to Anki
 
 ## Get involved
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for language, creative and code contributions. To report a vulnerability privately, follow [SECURITY.md](SECURITY.md).
+Read our [code of conduct](CODE_OF_CONDUCT.md). See [CONTRIBUTING.md](CONTRIBUTING.md) for language, creative and code contributions. To report a vulnerability privately, follow [SECURITY.md](SECURITY.md).
 
 ## Tests and development
 

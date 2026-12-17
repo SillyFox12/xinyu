@@ -55,7 +55,7 @@ For documentation-only changes, preview the Markdown and check the links instead
 - Identify new dependencies, external services, save migrations and any change to AI usage or cost.
 - Credit each asset's creator and include its source and redistribution terms. Follow [MUSIC.md](MUSIC.md) for soundtrack links. Keep private recordings, keys, personal saves and generated downloads out of commits.
 
-Review ideas respectfully. Explain disagreements with examples and make room for different dialects, experience levels and learning goals.
+Follow our [code of conduct](CODE_OF_CONDUCT.md). Review ideas respectfully. Explain disagreements with examples and make room for different dialects, experience levels and learning goals.
 
 ## Forks, releases and contributor support
 
