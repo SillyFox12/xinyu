@@ -17,7 +17,7 @@ test('a mined word stays locked after switching partners and reloading',async({p
  await page.getByRole('button',{name:'Start chatting'}).click();
  await page.reload();
  await box.fill('喝COFFEE');
- await expect(page.getByRole('alert')).toContainText('咖啡');
+ await expect(page.getByRole('alert').filter({hasText:/coffee/i})).toContainText('咖啡');
  await expect(page.getByRole('button',{name:'Send',exact:true})).toBeDisabled();
 });
 
