@@ -19,6 +19,7 @@ const character = {
     id: {type: 'string', pattern: '^' + segment + '$', description: 'a lowercase character ID such as mei-2'},
     name: text,
     personality: {type: 'string', default: 'Friendly, patient and supportive.'},
+    portrait: {...text, default: 'default'},
     greeting: {
       type: 'object',
       required: ['text', 'pronunciation', 'translation'],
@@ -147,7 +148,7 @@ export function validatePack(files: Record<string, string>) {
   }
 
   const characters = entries.map(entry => ({
-    ...entry, level: 'Beginner', maxEnglishWords: 3, requiredQuests: [] as string[], portrait: 'default'
+    ...entry, level: 'Beginner', maxEnglishWords: 3, requiredQuests: [] as string[]
   }));
   return {pack: {manifest: meta, characters}, diagnostics};
 }
