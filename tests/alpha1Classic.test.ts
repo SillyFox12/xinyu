@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {characters, milestones, questIds} from '../data/characters';
 import {advance, emptyProgress, stageFor, validate} from '../lib/gameEngine';
 import {parseReply} from '../lib/chat';
-import save from './fixtures/xinyu.game.v1.json';
+import save from './fixtures/xinyu.game.v1.json' with {type: 'json'};
 
 const classicQuests = [
   'identity_anchoring', 'preferences_feelings', 'time_planning', 'environment_now', 'discourse_glue'

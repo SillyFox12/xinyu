@@ -4,8 +4,8 @@ import {join} from 'node:path';
 import {handleChat} from '../lib/chat';
 import {minimalPack, validatePack} from '../lib/packFormat';
 import {reply} from './fixture';
-import legacy from './fixtures/xinyu.game.v1.json';
-import classic from '../content/xinyu-classic/manifest.json';
+import legacy from './fixtures/xinyu.game.v1.json' with {type: 'json'};
+import classic from '../content/xinyu-classic/manifest.json' with {type: 'json'};
 
 const legacyKey = 'xinyu.game.v1';
 const raw = JSON.stringify(legacy);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {characters} from '../data/characters';
 import {classicId, questIds} from '../lib/packFormat';
-import legacy from './fixtures/xinyu.game.v1.json';
+import legacy from './fixtures/xinyu.game.v1.json' with {type: 'json'};
 
 export const oldKey = 'xinyu.game.v1';
 export const original = JSON.stringify(legacy);
