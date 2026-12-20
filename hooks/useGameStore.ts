@@ -32,9 +32,8 @@ export function useGameStore(characters:Character[]){
   const at=new Date().toISOString();
   set(g=>{
    const old=g.stories[c.id];
-   const next=c.stages.length?advance(old,text,reply.affection_delta,reply.completed_micro_quests):
-    {...old,affection:Math.min(100,Math.max(0,old.affection+reply.affection_delta))};
-   const turn={text,reply,gain:next.affection-old.affection,bonus:c.stages.length?bonus(text,old.stage):0};
+   const next=advance(old,text,reply.affection_delta,reply.completed_micro_quests,c);
+   const turn={text,reply,gain:next.affection-old.affection,bonus:bonus(text,old.stage,c)};
    const captures=reply.newly_learned_words.map(w=>({...w,packId:c.packId,characterId:c.id}));
    return {...g,learnedWords:updateWords(g.learnedWords,text,captures,c.name,at),
     stories:{...g.stories,[c.id]:{...old,...next,turns:[...old.turns,turn]}}};
@@ -43,7 +42,7 @@ export function useGameStore(characters:Character[]){
  function retry(index:number,attempt:string){
   set(g=>{
    const current = g.stories[c.id];
-   const next = completeCorrectionDrill(current,index,attempt);
+   const next = completeCorrectionDrill(current,index,attempt,c);
    if(next === current) return g;
    return {...g,stories:{...g.stories,[c.id]:{...current,...next}}};
   });

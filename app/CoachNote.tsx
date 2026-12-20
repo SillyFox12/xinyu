@@ -44,7 +44,7 @@ export function CoachNote({c,turn,pinyin,onCorrect}:Props) {
    ✎ 1 Grammar Tip ({type}) <ChevronDown size={13}/>
   </button>
   {turn.practiced && <div ref={result} className="drillResult" role="status">
-   <b>✓ Practiced</b> <strong>+1 Bonus Affection</strong>
+   <b>✓ Practiced</b> <strong>+1 Bonus {c.score.name}</strong>
   </div>}
   {open && <section ref={card} className="coachCard" id={id} aria-label="Coach’s note">
    <div className="coachDiff">

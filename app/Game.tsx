@@ -125,7 +125,7 @@ function Session({practiceMode,roster,openPacks}:{practiceMode:boolean;roster:Ch
   <Highlighter/><span>Highlight Known Chunks</span>
  </button>
  {staged&&<><button aria-label="Stage Phrasebook" onClick={()=>open('Phrasebook')}><BookOpen/><span>Phrasebook</span></button>
- <button aria-label="Gallery" onClick={()=>open('Gallery')}><Images/><span>Gallery</span></button></>}
+ {c.classic&&<button aria-label="Gallery" onClick={()=>open('Gallery')}><Images/><span>Gallery</span></button>}</>}
  <button aria-label={'Notebook '+game.learnedWords.length} className="notebook" onClick={()=>open('Notebook')}><NotebookPen/><span>Notebook</span><b>{game.learnedWords.length}</b></button>
  </div></nav></header>
  {warning&&<div role="alert">{warning}</div>}
@@ -135,7 +135,7 @@ function Session({practiceMode,roster,openPacks}:{practiceMode:boolean;roster:Ch
  <Conversation words={game.learnedWords} highlight={game.highlightChunks} addChunk={addChunk} retry={retry} key={c.id} c={c} stage={p.stage} turns={p.turns} practiceMode={practiceMode} pinyin={game.pinyin} busy={busy} hints={hints} notebook={()=>open('Notebook')}/>
  <div className="composer">
  <div className="hintHead"><button aria-expanded={hints} disabled={busy} onClick={()=>showHints(!hints)}><Lightbulb size={16}/>Need a hint?<ChevronDown size={14}/></button>
- {staged&&<button onClick={()=>open('Phrasebook')}><Sparkles size={14}/>Phrase bonus +3</button>}</div>
+ {c.classic&&<button onClick={()=>open('Phrasebook')}><Sparkles size={14}/>Phrase bonus +3</button>}</div>
  {hints&&<div className="hints">{advice.map((a,i)=><button key={i} onClick={()=>{write(a.hanzi);showHints(false);report('');box.current?.focus()}}><small>{a.tone}</small><b lang="zh">{a.hanzi}</b>{game.pinyin&&<span>{a.pinyin}</span>}{a.english}</button>)}</div>}
  {check.locked.map(w=><div role="alert" key={w.id} title={lockMessage(w)}><b>{w.english}</b> · {lockMessage(w)}</div>)}
  {error&&<div role="alert">{error}</div>}

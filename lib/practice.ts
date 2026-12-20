@@ -1,5 +1,5 @@
 import {primers,questIds,type Character} from '../data/characters';
-import {tokens,type Progress} from './gameEngine';
+import {eligibleQuests,tokens,type Progress} from './gameEngine';
 import {naturalMandarin,tones,type GrammarCorrection,type ChatTurnResponse,type Hint} from './chat';
 
 const vocabulary:Record<string,[string,string,string]>={
@@ -29,7 +29,11 @@ function reading(text:string){
  return parts.join(' ').replace(/ ([.,?!])/g,'$1').replace(/^./,c=>c.toUpperCase());
 }
 export function suggestions(p:Progress,c:Character):Hint[]{
- const base=primers[c.stages.length?p.stage-1:0];
+ const hints=c.stages[p.stage-1]?.hints;
+ if(hints?.length)return hints.map(({text,pronunciation,translation},i)=>({
+  hanzi:text,pinyin:pronunciation,english:translation,tone:tones[i%tones.length]
+ }));
+ const base=primers[c.classic?p.stage-1:0];
  const order=base.map((_,i)=>i).sort((a,b)=>Number(p.quests.includes(questIds[a]))-Number(p.quests.includes(questIds[b])));
  const first=p.stage===1?order.filter(i=>i<5):order;
  if(p.stage>1){
@@ -38,7 +42,7 @@ export function suggestions(p:Progress,c:Character):Hint[]{
  }
  return tones.map((tone,i)=>{
   let [hanzi,pinyin,english]=base[first[i]];
-  if(c.stages.length&&p.stage===1&&first[i]===1){
+  if(c.classic&&p.stage===1&&first[i]===1){
    if(c.id==='su')[hanzi,pinyin,english]=['我喜欢跳舞。','Wǒ xǐhuān tiàowǔ.','I like dancing.'];
    if(c.id==='ye')[hanzi,pinyin,english]=['我喜欢听音乐。','Wǒ xǐhuān tīng yīnyuè.','I like listening to music.'];
   }
@@ -52,7 +56,7 @@ function spoken(line:Character['greeting']):Line {
 function everyday(c:Character,source:string,topic:number):Line{
  const match=c.dialogue.find(line=>line.keywords.split('|').some(word=>source.includes(word)));
  if(match)return spoken(match);
- if(c.stages.length&&/你觉得我怎么样|说实话/.test(source))return ['说实话，我觉得你很有意思。','Shuō shíhuà, wǒ juéde nǐ hěn yǒu yìsi.','Honestly, I think you’re really interesting.'];
+ if(c.classic&&/你觉得我怎么样|说实话/.test(source))return ['说实话，我觉得你很有意思。','Shuō shíhuà, wǒ juéde nǐ hěn yǒu yìsi.','Honestly, I think you’re really interesting.'];
  if(c.hanzi&&/名字|你叫/.test(source)){
   const name=({lin:'Lín Xiǎoyǔ',su:'Sū Fēi',ye:'Yè Lán'} as Record<string,string>)[c.id]??c.name;
   return ['我叫'+c.hanzi+'。你呢？','Wǒ jiào '+name+'. Nǐ ne?','My name is '+c.name+'. And you?'];
@@ -112,17 +116,19 @@ export function practice(text:string,c:Character,p:Progress):ChatTurnResponse{
  for(const key of english)if(!Object.hasOwn(vocabulary,key))throw Error('Practice mode doesn’t know “'+key+'”. Try coffee, tea, guitar, music or a Chinese hint.');
  const source=text.replace(/[A-Za-z]+/g,s=>vocabulary[s.toLowerCase()][0]).replace(/\s/g,'').replace(/\?/g,'？').replace(/!+/g,'！').replace(/\./g,'。');
  const drill = drills[source.replace(/[。！？，、\s]/g,'')];
- const rush=c.requiredQuests.length>0&&p.stage===1&&/亲我|吻|爱你|约会|宝贝|性感|上床/.test(source);
+ const rush=c.classic&&p.stage===1&&/亲我|吻|爱你|约会|宝贝|性感|上床/.test(source);
  const checks=[/叫|名字|哪里人|来自|学生|工作|我在|我是|我学/,/喜欢|想要|想喝|爱|觉得|开心|有点|跳舞/,/周末|一起|几点|时候|明天|有空|每天/,/这里|天气|下雨|窗|漂亮|好看|好热|好冷/,/真的吗|对了|其实|为什么|^那|原来|不过/];
- const completed_micro_quests=rush||p.stage!==1?[]:c.requiredQuests.filter(q=>checks[questIds.indexOf(q)].test(source));
- const topic=questIds.indexOf(completed_micro_quests[0]);
+ const completed_micro_quests=c.classic
+  ? rush||p.stage!==1?[]:questIds.filter((_,i)=>checks[i].test(source))
+  : eligibleQuests(c,p.affection,p.quests).filter(q=>q.keywords.split('|').some(k=>k&&source.includes(k))).map(q=>q.id);
+ const topic=questIds.findIndex(id=>id===completed_micro_quests[0]);
  const lines=c.stages[p.stage-1]?.lines;
- const scripted=rush?lines?.[7]:p.stage>1&&lines?lines[Math.floor(p.affection/9)%lines.length]:undefined;
+ const scripted=rush?lines?.[7]:p.stage>1&&lines?lines[Math.floor(Math.abs(p.affection)/9)%lines.length]:undefined;
  const [character_reply_hanzi,character_reply_pinyin,english_translation]=scripted?spoken(scripted):everyday(c,source,topic);
  return {character_reply_hanzi,character_reply_pinyin,english_translation,completed_micro_quests,
   grammar_correction:drill ? {...drill,has_error:true,user_original:text} : naturalMandarin(text),
-  emotion_state:rush?'annoyed':p.stage===3?'flirty':p.stage===2?'blushing':c.id==='su'?'teasing':'happy',
-  affection_delta:rush?-3:topic>=0||p.stage>1?6:2,
+  emotion_state:!c.classic?'happy':rush?'annoyed':p.stage===3?'flirty':p.stage===2?'blushing':c.id==='su'?'teasing':'happy',
+  affection_delta:rush?-3:completed_micro_quests.length||p.stage>1?6:2,
   reply_hints:suggestions({...p,quests:[...p.quests,...completed_micro_quests]},c),
   newly_learned_words:english.map(key=>{
    const [hanzi,pinyin,context_note]=vocabulary[key];

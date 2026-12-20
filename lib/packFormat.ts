@@ -4,6 +4,16 @@ export const engineVersion = '0.2.0';
 const text = {type: 'string', pattern: '\\S', description: 'nonblank text'} as const;
 const version = {type: 'string', pattern: '^\\d+\\.\\d+\\.\\d+$', description: 'a version such as 1.0.0'} as const;
 const segment = '[a-z0-9]+(?:-[a-z0-9]+)*';
+const points = {type: 'integer', minimum: Number.MIN_SAFE_INTEGER, maximum: Number.MAX_SAFE_INTEGER} as const;
+const ids = {type: 'array', items: text} as const;
+const score = {
+  type: 'object', required: ['name','minimum','maximum','initial','milestones'],
+  properties: {name: text, minimum: points, maximum: points, initial: points, milestones: {type:'array', items: points}}
+} as const;
+const quest = {
+  type: 'object', required: ['id','name','keywords','minimumScore','requiredQuests'],
+  properties: {id: text, name: text, keywords: text, minimumScore: points, requiredQuests: ids}
+} as const;
 const line = {
   type: 'object', required: ['text', 'pronunciation', 'translation'],
   properties: {text, pronunciation: text, translation: text}
@@ -11,7 +21,8 @@ const line = {
 const stage = {
   type: 'object', required: ['name', 'threshold', 'guidance', 'lines'],
   properties: {
-    name: text, threshold: {type: 'integer', minimum: 0, maximum: 100}, guidance: text,
+    id: text, name: text, threshold: points, guidance: text,
+    requiredQuests: ids, hints: {type: 'array', items: line},
     lines: {type: 'array', items: line, minItems: 1}
   }
 } as const;
@@ -23,7 +34,8 @@ const manifest = {
     id: {type: 'string', pattern: '^' + segment + '(?:\\.' + segment + ')*$', description: 'a lowercase pack ID such as school.tea-shop'},
     name: text, version, language: {const: 'zh-CN'},
     minimumEngineVersion: {...version, default: engineVersion},
-    stages: {type: 'array', items: stage, minItems: 3, maxItems: 3}
+    score, quests: {type: 'array', items: quest},
+    stages: {type: 'array', items: stage, minItems: 1}
   }
 } as const;
 const character = {
@@ -79,7 +91,7 @@ type ObjectRule = {
   required: readonly string[];
   properties: Record<string, ObjectRule | {const: string | number} |
     {type: 'integer'; minimum: number; maximum: number; default?: number} |
-    {type: 'array'; items: ObjectRule; minItems?: number; maxItems?: number} |
+    {type: 'array'; items: ObjectRule | typeof text | typeof points; minItems?: number; maxItems?: number} |
     {type: 'string'; pattern?: string; description?: string; default?: string}>;
 };
 
@@ -119,7 +131,13 @@ function check(value: unknown, rule: ObjectRule, file: string, diagnostics: Diag
     } else if (child.type === 'array') {
       if (!Array.isArray(item) || item.length < (child.minItems ?? 0) || item.length > (child.maxItems ?? Infinity))
         error(field(key), 'a list of the required length');
-      else item.forEach((childItem, i) => check(childItem, child.items, file, diagnostics, field(key) + '.' + i));
+      else item.forEach((value, i) => {
+        const at = field(key) + '.' + i;
+        if ('properties' in child.items) check(value, child.items, file, diagnostics, at);
+        else if (child.items.type === 'integer') {
+          if (!Number.isSafeInteger(value)) error(at, 'an integer');
+        } else if (typeof value !== 'string' || !value.trim()) error(at, 'nonblank text');
+      });
     } else if (typeof item !== 'string' || (child.pattern && !new RegExp(child.pattern).test(item))) {
       error(field(key), child.description ?? 'a string');
     }
@@ -176,9 +194,47 @@ export function validatePack(files: Record<string, string>) {
     return {pack: null, diagnostics};
   }
 
+  const classic = meta.id === classicId;
+  const scoring = meta.score ?? {name: classic ? 'Affection' : 'Score', minimum: 0, maximum: 100,
+    initial: 0, milestones: classic ? [25,50,75,100] : []};
+  const quests = meta.quests ?? [];
+  const requiredQuests: string[] = classic ? [...questIds] : quests.map(q => q.id);
+  const stages = (meta.stages ?? []).map((s, index) => ({
+    ...s, id: s.id ?? ['first','second','third'][index] ?? String(index + 1),
+    requiredQuests: s.requiredQuests ?? (classic && index === 1 ? requiredQuests : []),
+    hints: s.hints ?? []
+  }));
+  const invalid = (field: string, expected: string) => diagnostics.push({
+    severity:'error', file, field, expected, suggestion: 'Check ' + field + '. Expected ' + expected + '.'
+  });
+  const inRange = (value: number) => value >= scoring.minimum && value <= scoring.maximum;
+  if (scoring.minimum >= scoring.maximum || !inRange(scoring.initial)) invalid('score','a valid range and starting score');
+  if (!scoring.milestones.every(inRange)) invalid('score.milestones','scores within the range');
+  const known = new Set(requiredQuests);
+  if (known.size !== requiredQuests.length) invalid('quests','unique quest IDs');
+  stages.forEach((s, index) => {
+    if (!inRange(s.threshold) || (index && s.threshold <= stages[index-1].threshold))
+      invalid('stages.' + index + '.threshold','increasing scores within the range');
+    if (!s.requiredQuests.every(q => known.has(q))) invalid('stages.' + index + '.requiredQuests','known quests');
+  });
+  const byId = new Map(quests.map(q => [q.id, q]));
+  const visiting = new Set<string>(), checked = new Set<string>();
+  function reachable(id: string): boolean {
+    if (checked.has(id)) return true;
+    const q = byId.get(id);
+    if (!q || visiting.has(id) || !inRange(q.minimumScore)) return false;
+    visiting.add(id);
+    if (!q.requiredQuests.every(reachable)) return false;
+    visiting.delete(id);
+    checked.add(id);
+    return true;
+  }
+  if (!quests.every(q => reachable(q.id))) invalid('quests','reachable scores and known, acyclic prerequisites');
+  if (diagnostics.some(d => d.severity === 'error')) return {pack: null, diagnostics};
+
   const characters = entries.map(entry => ({
-    ...entry, packId: meta.id, packVersion: meta.version, stages: meta.stages ?? [], dialogue: entry.dialogue ?? [],
-    gallery: (entry.gallery ?? {}) as Record<number, string>, requiredQuests: meta.id === classicId ? [...questIds] : [],
+    ...entry, packId: meta.id, packVersion: meta.version, stages, score: scoring, quests, classic, dialogue: entry.dialogue ?? [],
+    gallery: (entry.gallery ?? {}) as Record<number, string>, requiredQuests,
     max_english_words: entry.maxEnglishWords
   }));
   return {pack: {manifest: meta, characters}, diagnostics};

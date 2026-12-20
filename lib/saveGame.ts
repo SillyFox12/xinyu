@@ -1,5 +1,5 @@
 import {characters as classic, type Character} from '../data/characters';
-import {emptyProgress, type Progress, type Turn, type Word} from './gameEngine';
+import {emptyProgress, stageFor, type Progress, type Turn, type Word} from './gameEngine';
 import {classicId, engineVersion} from './packFormat';
 
 const key = 'xinyu.game.v2';
@@ -11,7 +11,7 @@ export type Game = Selection & typeof defaults & {learnedWords: Word[]};
 type Definition = {
   id: string; version: string; enabled?: boolean; schemaVersion: number; minimumEngineVersion: string;
   characters: {id: string; name: string}[];
-  score: {minimum: number; maximum: number};
+  score: {minimum: number; maximum: number; initial?: number};
   stages: {id: string; threshold: number; requiredQuests: string[]}[];
   quests: string[];
   variables: Record<string, {type: string; default: boolean | number}>;
@@ -24,24 +24,26 @@ export function definition(characters: Character[]): Definition {
   const c = characters[0];
   return {
     id: c.packId, version: c.packVersion, schemaVersion: 1, minimumEngineVersion: engineVersion,
-    characters, score: {minimum: 0, maximum: 100}, quests: c.requiredQuests, variables: {},
-    stages: c.stages.map(({threshold}, i) => ({
-      id: ['first','second','third'][i], threshold, requiredQuests: i === 1 ? c.requiredQuests : []
-    }))
+    characters, score: c.score, quests: c.requiredQuests, variables: {},
+    stages: c.stages.map(({id,threshold,requiredQuests}) => ({id,threshold,requiredQuests}))
   };
 }
 
-const initial = (): Story => ({...emptyProgress(), turns: [], seen: []});
+function initial(p: Pick<Definition,'score'|'stages'>): Story {
+  const affection = p.score.initial ?? p.score.minimum;
+  const stage = stageFor(affection, [], p);
+  return {...emptyProgress(), affection, stage, turns: [], seen: []};
+}
 export function fresh(characters: Character[]): Game {
   return {...defaults, learnedWords: [], id: characters[0].id,
-    stories: Object.fromEntries(characters.map(c => [c.id, initial()]))};
+    stories: Object.fromEntries(characters.map(c => [c.id, initial(c)]))};
 }
 
 function checkStories(pack: Selection) {
   if (!Object.hasOwn(pack.stories, pack.id)) throw Error('Missing selected story');
   for (const s of Object.values(pack.stories)) {
     if (!Array.isArray(s.turns) || !Array.isArray(s.seen) || !Array.isArray(s.gallery) ||
-        !Array.isArray(s.quests) || !Number.isFinite(s.affection) || ![1,2,3].includes(s.stage) ||
+        !Array.isArray(s.quests) || !Number.isFinite(s.affection) || !Number.isInteger(s.stage) || s.stage < 1 ||
         s.turns.some(t => typeof t.text !== 'string' || !Array.isArray(t.reply.newly_learned_words))) {
       throw Error('Invalid saved story');
     }
@@ -124,7 +126,7 @@ export function openSave(storage: Storage, definitions: Definition[], resetPackI
     const variables = {...old?.variables};
     const types = {...old?.types};
     const active = Object.fromEntries(p.characters.map(({id}) => {
-      if (!Object.hasOwn(stories, id)) stories[id] = initial();
+      if (!Object.hasOwn(stories, id)) stories[id] = initial(p);
       const story = stories[id];
       return [id, {...story, quests: story.quests.filter(q => p.quests.includes(q))}];
     }));

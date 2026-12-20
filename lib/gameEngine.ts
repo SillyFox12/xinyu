@@ -1,5 +1,5 @@
 import type {ChatTurnResponse} from './chat';
-import {milestones,primers,questIds,type Quest,type Character} from '../data/characters';
+import {characters,primers,type Character} from '../data/characters';
 export type Capture={english:string;hanzi:string;pinyin:string;context_note:string;source_sentence_hanzi:string;source_sentence_pinyin:string};
 export type LearnedEntry=Capture & {packId?:string;characterId?:string;entry_type?:'chinglish_lock'|'harvested_chunk';image_url?:string;id:string;character_name:string;learned_at:string;mandarin_usage_count:number;exported_to_anki:boolean};
 export type Word=LearnedEntry;
@@ -63,7 +63,7 @@ export function validateCorrectionDrill(userAttempt:string, targetHanzi:string):
 }
 
 type ConversationState = Progress & {turns:Turn[]};
-export function completeCorrectionDrill(story:ConversationState, index:number, attempt:string):ConversationState {
+export function completeCorrectionDrill(story:ConversationState, index:number, attempt:string,c?:Character):ConversationState {
  const turn = story.turns[index];
  const note = turn?.reply.grammar_correction;
  if (!note?.has_error || turn.practiced || !validateCorrectionDrill(attempt,note.corrected_hanzi)) {
@@ -71,9 +71,9 @@ export function completeCorrectionDrill(story:ConversationState, index:number, a
  }
  // A retry earns one point, independent of phrases or quest credit in the original turn.
  const turns = story.turns.map((t,i) => i === index ? {...t,practiced:true} : t);
- return {...story,...progressWithPoints(story,1,[]),turns};
+ return {...story,...progressWithPoints(story,1,[],c),turns};
 }
-export type Progress={affection:number;stage:1|2|3;quests:Quest[];gallery:number[]};
+export type Progress={affection:number;stage:number;quests:string[];gallery:number[]};
 export const emptyProgress=():Progress=>({affection:0,stage:1,quests:[],gallery:[]});
 export const tokens=(s:string)=>(s.match(/[a-zA-Z]+/g)??[]).map(w=>w.toLowerCase());
 export function validate(text:string,c:Character,words:Word[]){
@@ -90,16 +90,27 @@ export function updateWords(words:Word[],text:string,captures:Capture[],name:str
  }
  return updated;
 }
-export function stageFor(score:number,done:readonly Quest[]):Progress['stage']{
- if(score<30||!questIds.every(q=>done.includes(q)))return 1;
- return score>=65?3:2;
+type StageRules={stages:{threshold:number;requiredQuests:string[]}[]};
+export function stageFor(score:number,done:readonly string[],c:StageRules=characters[0]){
+ let stage=1;
+ for(const [index,s] of c.stages.entries()){
+  if(score<s.threshold || !s.requiredQuests.every(q=>done.includes(q)))break;
+  stage=index+1;
+ }
+ return stage;
 }
-export const bonus=(text:string,stage:number)=>primers[stage-1].some(p=>new RegExp(p[3]).test(text.replace(/\s/g,'')))?3:0;
-export function advance(before:Progress,text:string,delta:number,completed:Quest[]):Progress{
- return progressWithPoints(before,delta+bonus(text,before.stage),completed);
+
+export function eligibleQuests(c:Character,score:number,done:string[]){
+ return c.quests.filter(q=>!done.includes(q.id)&&score>=q.minimumScore&&q.requiredQuests.every(id=>done.includes(id)));
 }
-function progressWithPoints(before:Progress,points:number,completed:Quest[]):Progress{
- const affection=Math.min(100,Math.max(0,before.affection+points));
- const quests=[...new Set([...before.quests,...completed])];
- return {affection,quests,stage:stageFor(affection,quests),gallery:milestones.filter(m=>before.gallery.includes(m)||affection>=m)};
+export const bonus=(text:string,stage:number,c:Character=characters[0])=>c.classic&&primers[stage-1].some(p=>new RegExp(p[3]).test(text.replace(/\s/g,'')))?3:0;
+export function advance(before:Progress,text:string,delta:number,completed:string[],c?:Character):Progress{
+ return progressWithPoints(before,delta+bonus(text,before.stage,c),completed,c);
+}
+function progressWithPoints(before:Progress,points:number,completed:string[],c:Character=characters[0]):Progress{
+ const {minimum,maximum,milestones}=c.score;
+ const affection=Math.min(maximum,Math.max(minimum,before.affection+points));
+ const allowed=c.classic?c.requiredQuests:eligibleQuests(c,before.affection,before.quests).map(q=>q.id);
+ const quests=[...new Set([...before.quests,...completed.filter(q=>allowed.includes(q))])];
+ return {affection,quests,stage:stageFor(affection,quests,c),gallery:milestones.filter(m=>before.gallery.includes(m)||affection>=m)};
 }

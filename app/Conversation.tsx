@@ -36,7 +36,7 @@ export function Conversation({c,stage,turns,practiceMode,pinyin,busy,hints,noteb
  <div className={staged?"playerTurn outgoing":"playerTurn"}>
   <span className={staged?undefined:"outgoing"} lang="zh">{text}</span>
   <CoachNote c={c} turn={turns[i]} pinyin={pinyin} onCorrect={attempt=>retry(i,attempt)}/>
-  {staged&&<small>{gain>0?'+':''}{gain} ♥ {bonus?' · Phrase +3':''}</small>}</div>
+  {staged&&<small>{gain>0?'+':''}{gain} {c.classic?'♥':c.score.name} {bonus?' · Phrase +3':''}</small>}</div>
  <Bubble c={c} pinyin={pinyin} reply={reply}/>
  {reply.newly_learned_words.map(w=><button key={w.english} className="mined" onClick={notebook}><LockKeyhole size={13}/>{w.english} → {w.hanzi} {pinyin?w.pinyin:''}</button>)}
  </Fragment>)}

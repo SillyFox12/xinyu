@@ -30,6 +30,8 @@ export function Modal({title,children,close,kind}:{title:string;children:ReactNo
  </dialog>
 }
 export function Briefing({c,p,close,first}:{c:Character;p:Progress;close:()=>void;first:boolean}){
+ const stage=c.stages[p.stage-1];
+ const phrases=c.classic?primers[p.stage-1]:stage.hints.map(h=>[h.text,h.pronunciation,h.translation]);
  return <Modal title="Stage Briefing" kind="brief" close={close}>
   <div className="cover" style={{backgroundImage:'url("'+sprite(c,(p.stage-1)*25)+'")'}}>
    <div className="place"><MapPin size={14}/>{c.scene}</div>
@@ -38,8 +40,8 @@ export function Briefing({c,p,close,first}:{c:Character;p:Progress;close:()=>voi
   <div className="primer">
    <div className="eyebrow">Stage briefing　/　0{p.stage}</div>
    <h1>{c.stages[p.stage-1]?.name}</h1>
-   <p>Try one of these phrases for <strong><Heart size={14} fill="currentColor"/> +3 affection</strong> per turn.</p>
-   <div className="phrases">{primers[p.stage-1].map(([h,py,en],i)=><div className="phrase" key={h}>
+   <p>{c.classic?<>Try one of these phrases for <strong><Heart size={14} fill="currentColor"/> +3 affection</strong> per turn.</>:stage.guidance}</p>
+   <div className="phrases">{phrases.map(([h,py,en],i)=><div className="phrase" key={h}>
     <div className="num">{String(i+1).padStart(2,'0')}</div><div><b lang="zh">{h}</b><small>{py}</small></div><span>{en}</span><Sound c={c} text={h}/>
    </div>)}</div>
    <button className="primary" onClick={close}>{first?'Start chatting':'Back to chat'}<ArrowRight size={18}/></button>
@@ -49,7 +51,7 @@ export function Briefing({c,p,close,first}:{c:Character;p:Progress;close:()=>voi
 export function Partners({characters,change,stories,id}:{characters:Character[];change:(id:Id)=>void;stories:Record<Id,Progress>;id:Id}){
  return <><div className="eyebrow">Characters</div><h2>Choose a partner</h2>
  {characters.map(c=><button className={'partner '+(c.id===id?'active':'')} key={c.id} onClick={()=>change(c.id)}>
-  <Avatar c={c}/><div><b>{c.name} · {c.hanzi}</b><small>{c.hsk} · {c.max_english_words} EN · Stage {stories[c.id].stage} · ♥ {stories[c.id].affection}%</small>
+  <Avatar c={c}/><div><b>{c.name} · {c.hanzi}</b><small>{c.hsk} · {c.max_english_words} EN · Stage {stories[c.id].stage} · {c.classic?'♥':c.score.name} {stories[c.id].affection}{c.classic?'%':''}</small>
   <span>{c.topics.replaceAll(', ',' · ')}</span></div>{c.id===id?<Check/>:<ChevronRight/>}
  </button>)}</>
 }
