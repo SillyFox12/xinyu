@@ -1,7 +1,8 @@
 'use client';
 import {createContext,useEffect,useState} from 'react';
 import {calculateEffectiveVolume} from '../lib/audioQueue';
-import {characters,type Id} from '../data/characters';
+import type {Character,Id} from '../data/characters';
+import {classicId} from '../lib/packFormat';
 import {advance,bonus,isDuplicateChunk,completeCorrectionDrill,emptyProgress,updateWords,type Progress,type Word,type Turn} from '../lib/gameEngine';
 import type {ChatTurnResponse} from '../lib/chat';
 
@@ -11,10 +12,11 @@ type Story=Progress & {turns:Turn[];seen:number[]};
 export const TtsActivity = createContext<(speaking:boolean)=>void>(()=>{});
 type Game={bgmVolume:number;bgmMuted:boolean;id:Id;pinyin:boolean;highlightChunks:boolean;learnedWords:Word[];stories:Record<Id,Story>};
 const initial=():Story=>({...emptyProgress(),turns:[],seen:[]});
-const fresh=():Game=>({id:'lin',bgmVolume:0.35,bgmMuted:false,pinyin:true,highlightChunks:true,learnedWords:[],stories:{lin:initial(),su:initial(),ye:initial()}});
-const key='xinyu.game.v1';
-export function useGameStore(){
- const [game,set]=useState(fresh);
+export function useGameStore(characters:Character[]){
+ const packId=characters[0].packId;
+ const key=packId===classicId?'xinyu.game.v1':'xinyu.game.v1:'+packId;
+ const [game,set]=useState<Game>(()=>({id:characters[0].id,bgmVolume:0.35,bgmMuted:false,pinyin:true,highlightChunks:true,learnedWords:[],
+  stories:Object.fromEntries(characters.map(c=>[c.id,initial()]))}));
  const [isTtsSpeaking,setTtsSpeaking]=useState(false);
  const [ready,setReady]=useState(false);
  const [warning,warn]=useState('');
@@ -40,8 +42,9 @@ export function useGameStore(){
   const at=new Date().toISOString();
   set(g=>{
    const old=g.stories[c.id];
-   const next=advance(old,text,reply.affection_delta,reply.completed_micro_quests);
-   const turn={text,reply,gain:next.affection-old.affection,bonus:bonus(text,old.stage)};
+   const next=c.stages.length?advance(old,text,reply.affection_delta,reply.completed_micro_quests):
+    {...old,affection:Math.min(100,Math.max(0,old.affection+reply.affection_delta))};
+   const turn={text,reply,gain:next.affection-old.affection,bonus:c.stages.length?bonus(text,old.stage):0};
    return {...g,learnedWords:updateWords(g.learnedWords,text,reply.newly_learned_words,c.name,at),
     stories:{...g.stories,[c.id]:{...old,...next,turns:[...old.turns,turn]}}};
   });

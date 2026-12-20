@@ -29,7 +29,7 @@ function reading(text:string){
  return parts.join(' ').replace(/ ([.,?!])/g,'$1').replace(/^./,c=>c.toUpperCase());
 }
 export function suggestions(p:Progress,c:Character):Hint[]{
- const base=primers[p.stage-1];
+ const base=primers[c.stages.length?p.stage-1:0];
  const order=base.map((_,i)=>i).sort((a,b)=>Number(p.quests.includes(questIds[a]))-Number(p.quests.includes(questIds[b])));
  const first=p.stage===1?order.filter(i=>i<5):order;
  if(p.stage>1){
@@ -38,7 +38,7 @@ export function suggestions(p:Progress,c:Character):Hint[]{
  }
  return tones.map((tone,i)=>{
   let [hanzi,pinyin,english]=base[first[i]];
-  if(p.stage===1&&first[i]===1){
+  if(c.stages.length&&p.stage===1&&first[i]===1){
    if(c.id==='su')[hanzi,pinyin,english]=['我喜欢跳舞。','Wǒ xǐhuān tiàowǔ.','I like dancing.'];
    if(c.id==='ye')[hanzi,pinyin,english]=['我喜欢听音乐。','Wǒ xǐhuān tīng yīnyuè.','I like listening to music.'];
   }
@@ -46,35 +46,19 @@ export function suggestions(p:Progress,c:Character):Hint[]{
  });
 }
 type Line=readonly [string,string,string];
-const responses:Line[]=[
- ['认识你很高兴！你平时喜欢做什么？','Rènshi nǐ hěn gāoxìng! Nǐ píngshí xǐhuān zuò shénme?','Nice to meet you! What do you like to do?'],
- ['听起来不错！周末要不要一起去？','Tīng qǐlái búcuò! Zhōumò yào bu yào yìqǐ qù?','Sounds good! Want to go together this weekend?'],
- ['周六下午怎么样？','Zhōuliù xiàwǔ zěnmeyàng?','How about Saturday afternoon?'],
- ['我也喜欢这里。你常来吗？','Wǒ yě xǐhuān zhèlǐ. Nǐ cháng lái ma?','I like it here too. Do you come often?'],
- ['真的呀！那你呢？','Zhēn de ya! Nà nǐ ne?','Really! How about you?'],
- ['你这么说，我都有点儿脸红了。','Nǐ zhème shuō, wǒ dōu yǒudiǎnr liǎnhóng le.','You’re making me blush.'],
- ['再陪我一会儿，好吗？','Zài péi wǒ yíhuìr, hǎo ma?','Stay with me a little longer, okay?'],
- ['别这么着急嘛，我们还不太熟呢！','Bié zhème zháojí ma, wǒmen hái bú tài shú ne!','Slow down, we’re still getting to know each other!']
-];
-const chemistry:Line[]=[
- ['那我可要当真了！你周末有空吗？','Nà wǒ kě yào dàngzhēn le! Nǐ zhōumò yǒu kòng ma?','I might take you seriously! Are you free this weekend?'],
- ['猜猜我今天为什么这么开心。','Cāicai wǒ jīntiān wèishénme zhème kāixīn.','Guess why I’m so happy today.'],
- ['你也会紧张呀？我还以为只有我呢。','Nǐ yě huì jǐnzhāng ya? Wǒ hái yǐwéi zhǐ yǒu wǒ ne.','You get nervous too? I thought it was just me.'],
- responses[5]
-];
-const late:Line[]=[
- ['好啊。我们去河边走走吧。','Hǎo a. Wǒmen qù hébiān zǒuzou ba.','Sure. Let’s take a walk by the river.'],
- ['我也想你了。想听一首歌吗？','Wǒ yě xiǎng nǐ le. Xiǎng tīng yì shǒu gē ma?','I missed you too. Want to hear a song?'],
- ['有你在，我就不想回家了。','Yǒu nǐ zài, wǒ jiù bù xiǎng huí jiā le.','With you here, I don’t feel like going home.'],
- responses[6]
-];
+function spoken(line:Character['greeting']):Line {
+ return [line.text,line.pronunciation,line.translation];
+}
 function everyday(c:Character,source:string,topic:number):Line{
- if(/你觉得我怎么样|说实话/.test(source))return ['说实话，我觉得你很有意思。','Shuō shíhuà, wǒ juéde nǐ hěn yǒu yìsi.','Honestly, I think you’re really interesting.'];
- if(/名字|你叫/.test(source))return ['我叫'+c.hanzi+'。你呢？','Wǒ jiào '+({lin:'Lín Xiǎoyǔ',su:'Sū Fēi',ye:'Yè Lán'})[c.id]+'. Nǐ ne?','My name is '+c.name+'. And you?'];
- if(c.id==='lin'&&/咖啡|茶|拿铁|牛奶/.test(source))return ['好的！你想吃点儿蛋糕吗？','Hǎo de! Nǐ xiǎng chī diǎnr dàngāo ma?','Sure! Would you like some cake?'];
- if(c.id==='su'&&/跳舞|跑步/.test(source))return ['太好了！你每天都练习吗？','Tài hǎo le! Nǐ měitiān dōu liànxí ma?','Great! Do you practice every day?'];
- if(/吉他|音乐/.test(source))return ['我也喜欢音乐。你会弹吉他吗？','Wǒ yě xǐhuān yīnyuè. Nǐ huì tán jítā ma?','I like music too. Do you play guitar?'];
- if(topic>=0)return responses[topic];
+ const match=c.dialogue.find(line=>line.keywords.split('|').some(word=>source.includes(word)));
+ if(match)return spoken(match);
+ if(c.stages.length&&/你觉得我怎么样|说实话/.test(source))return ['说实话，我觉得你很有意思。','Shuō shíhuà, wǒ juéde nǐ hěn yǒu yìsi.','Honestly, I think you’re really interesting.'];
+ if(c.hanzi&&/名字|你叫/.test(source)){
+  const name=({lin:'Lín Xiǎoyǔ',su:'Sū Fēi',ye:'Yè Lán'} as Record<string,string>)[c.id]??c.name;
+  return ['我叫'+c.hanzi+'。你呢？','Wǒ jiào '+name+'. Nǐ ne?','My name is '+c.name+'. And you?'];
+ }
+ const line=c.stages[0]?.lines[topic];
+ if(line)return spoken(line);
  return ['嗯，你能再说一点吗？','Ǹg, nǐ néng zài shuō yìdiǎn ma?','Could you tell me a little more?'];
 }
 // Practice mode recognizes a small set of unambiguous examples locally.
@@ -128,11 +112,13 @@ export function practice(text:string,c:Character,p:Progress):ChatTurnResponse{
  for(const key of english)if(!Object.hasOwn(vocabulary,key))throw Error('Practice mode doesn’t know “'+key+'”. Try coffee, tea, guitar, music or a Chinese hint.');
  const source=text.replace(/[A-Za-z]+/g,s=>vocabulary[s.toLowerCase()][0]).replace(/\s/g,'').replace(/\?/g,'？').replace(/!+/g,'！').replace(/\./g,'。');
  const drill = drills[source.replace(/[。！？，、\s]/g,'')];
- const rush=p.stage===1&&/亲我|吻|爱你|约会|宝贝|性感|上床/.test(source);
+ const rush=c.requiredQuests.length>0&&p.stage===1&&/亲我|吻|爱你|约会|宝贝|性感|上床/.test(source);
  const checks=[/叫|名字|哪里人|来自|学生|工作|我在|我是|我学/,/喜欢|想要|想喝|爱|觉得|开心|有点|跳舞/,/周末|一起|几点|时候|明天|有空|每天/,/这里|天气|下雨|窗|漂亮|好看|好热|好冷/,/真的吗|对了|其实|为什么|^那|原来|不过/];
- const completed_micro_quests=rush||p.stage!==1?[]:questIds.filter((_,i)=>checks[i].test(source));
+ const completed_micro_quests=rush||p.stage!==1?[]:c.requiredQuests.filter(q=>checks[questIds.indexOf(q)].test(source));
  const topic=questIds.indexOf(completed_micro_quests[0]);
- const [character_reply_hanzi,character_reply_pinyin,english_translation]=rush?responses[7]:p.stage===3?late[Math.floor(p.affection/9)%4]:p.stage===2?chemistry[Math.floor(p.affection/9)%4]:everyday(c,source,topic);
+ const lines=c.stages[p.stage-1]?.lines;
+ const scripted=rush?lines?.[7]:p.stage>1&&lines?lines[Math.floor(p.affection/9)%lines.length]:undefined;
+ const [character_reply_hanzi,character_reply_pinyin,english_translation]=scripted?spoken(scripted):everyday(c,source,topic);
  return {character_reply_hanzi,character_reply_pinyin,english_translation,completed_micro_quests,
   grammar_correction:drill ? {...drill,has_error:true,user_original:text} : naturalMandarin(text),
   emotion_state:rush?'annoyed':p.stage===3?'flirty':p.stage===2?'blushing':c.id==='su'?'teasing':'happy',

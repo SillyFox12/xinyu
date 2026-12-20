@@ -75,6 +75,9 @@ export async function loadRegistry(options: Options) {
         if (character.portrait !== 'default' && assets.get(character.portrait)?.contentType !== 'image/png') {
           throw Error('Invalid local portrait reference for ' + character.id);
         }
+        for (const image of Object.values(character.gallery)) {
+          if (assets.get(image)?.contentType !== 'image/png') throw Error('Invalid gallery reference for ' + character.id);
+        }
         byId.set(character.id, character);
       }
       const previous = packs.get(id);
@@ -92,7 +95,10 @@ export async function loadRegistry(options: Options) {
   }
 
   for (const root of [options.officialRoot, options.communityRoot]) {
-    const entries = await list(root);
+    const entries = await list(root).catch(error => {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    });
     for (const entry of entries) {
       if (entry.isDirectory() || entry.isSymbolicLink()) {
         await loadFolder(root, entry.name, root === options.officialRoot);
@@ -103,6 +109,9 @@ export async function loadRegistry(options: Options) {
   return {
     packIds: [...packs.keys()].sort(),
     diagnostics,
+    roster(id: string) {
+      return Array.from(packs.get(id)?.characters.values() ?? []);
+    },
     resolve: (id: string, character: string) => packs.get(id)?.characters.get(character),
     // Never resolve a caller-supplied path on disk, even after a pack changes.
     async readAsset(id: string, path: string) {
@@ -110,4 +119,12 @@ export async function loadRegistry(options: Options) {
       return asset ? {...asset, bytes: Uint8Array.from(asset.bytes)} : null;
     }
   };
+}
+
+let startup: ReturnType<typeof loadRegistry> | undefined;
+export function gameRegistry() {
+  return startup ??= loadRegistry({
+    officialRoot: join(process.cwd(), 'content'),
+    communityRoot: join(process.cwd(), 'mods')
+  });
 }

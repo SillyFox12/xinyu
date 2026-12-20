@@ -1,13 +1,16 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {ArrowRight,Check,ChevronRight,Download,Heart,LockKeyhole,Search,Sparkles,X,MapPin} from 'lucide-react';
-import {characters,milestones,primers,stages,type Character,type Id} from '../data/characters';
+import {milestones,primers,type Character,type Id} from '../data/characters';
 import {mastered,isEnglishLock,type Progress,type Word} from '../lib/gameEngine';
 import {selectWords,tsv} from '../lib/ankiExport';
 import {Sound} from './Sound';
 
-export const spritePath=(c:Character,m=0)=>'/sprites/'+c.id+'/'+m+'.svg';
+export const spritePath=(c:Character,m=0)=>c.portrait==='default'?'':'/sprites/'+c.id+'/'+m+'.svg';
 export function sprite(c:Character,m=0){
- return artwork(spritePath(c,m));
+ const file=c.gallery[m]??c.portrait;
+ if(file==='default')return 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 fill=%22%23646186%22/%3E%3Ccircle cx=%2250%22 cy=%2237%22 r=%2220%22 fill=%22white%22/%3E%3Ccircle cx=%2250%22 cy=%22105%22 r=%2243%22 fill=%22white%22/%3E%3C/svg%3E';
+ return 'xinyuArt' in globalThis ? artwork(spritePath(c,m))
+  : '/api/pack-asset?'+new URLSearchParams({pack:c.packId,file});
 }
 function artwork(path:string){
  return (globalThis as {xinyuArt?:Record<string,string>}).xinyuArt?.[path]||path;
@@ -31,7 +34,7 @@ export function Briefing({c,p,close,first}:{c:Character;p:Progress;close:()=>voi
   </div>
   <div className="primer">
    <div className="eyebrow">Stage briefing　/　0{p.stage}</div>
-   <h1>{stages[p.stage-1]}</h1>
+   <h1>{c.stages[p.stage-1]?.name}</h1>
    <p>Try one of these phrases for <strong><Heart size={14} fill="currentColor"/> +3 affection</strong> per turn.</p>
    <div className="phrases">{primers[p.stage-1].map(([h,py,en],i)=><div className="phrase" key={h}>
     <div className="num">{String(i+1).padStart(2,'0')}</div><div><b lang="zh">{h}</b><small>{py}</small></div><span>{en}</span><Sound c={c} text={h}/>
@@ -40,11 +43,11 @@ export function Briefing({c,p,close,first}:{c:Character;p:Progress;close:()=>voi
   </div>
  </Modal>
 }
-export function Partners({change,stories,id}:{change:(id:Id)=>void;stories:Record<Id,Progress>;id:Id}){
+export function Partners({characters,change,stories,id}:{characters:Character[];change:(id:Id)=>void;stories:Record<Id,Progress>;id:Id}){
  return <><div className="eyebrow">Characters</div><h2>Choose a partner</h2>
  {characters.map(c=><button className={'partner '+(c.id===id?'active':'')} key={c.id} onClick={()=>change(c.id)}>
   <Avatar c={c}/><div><b>{c.name} · {c.hanzi}</b><small>{c.hsk} · {c.max_english_words} EN · Stage {stories[c.id].stage} · ♥ {stories[c.id].affection}%</small>
-  <span>{c.topics.join(' · ')}</span></div>{c.id===id?<Check/>:<ChevronRight/>}
+  <span>{c.topics.replaceAll(', ',' · ')}</span></div>{c.id===id?<Check/>:<ChevronRight/>}
  </button>)}</>
 }
 export function Gallery({c,p}:{c:Character;p:Progress}){
@@ -60,7 +63,7 @@ function download(blob:Blob,name:string){
  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
-export function Notebook({words,mark}:{words:Word[];mark:(selected:Word[])=>void}){
+export function Notebook({characters,words,mark}:{characters:Character[];words:Word[];mark:(selected:Word[])=>void}){
  const [query,search]=useState(''),[onlyNew,toggle]=useState(true),[busy,wait]=useState(false),[message,note]=useState('');
  const selected=selectWords(words,onlyNew);
  const clean=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();

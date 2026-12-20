@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "id": "official.xinyu-classic",
+  "name": "Xinyu Classic",
+  "language": "zh-CN",
+  "version": "1.0.0",
+  "stages": [
+    {
+      "name": "First encounters",
+      "threshold": 0,
+      "guidance": "Keep it friendly and everyday. Gently deflect premature flirting or sexual requests, e.g. 别这么着急嘛，我们还不太熟呢！ Give no positive score or quests for rushing.",
+      "lines": [
+        {
+          "text": "认识你很高兴！你平时喜欢做什么？",
+          "pronunciation": "Rènshi nǐ hěn gāoxìng! Nǐ píngshí xǐhuān zuò shénme?",
+          "translation": "Nice to meet you! What do you like to do?"
+        },
+        {
+          "text": "听起来不错！周末要不要一起去？",
+          "pronunciation": "Tīng qǐlái búcuò! Zhōumò yào bu yào yìqǐ qù?",
+          "translation": "Sounds good! Want to go together this weekend?"
+        },
+        {
+          "text": "周六下午怎么样？",
+          "pronunciation": "Zhōuliù xiàwǔ zěnmeyàng?",
+          "translation": "How about Saturday afternoon?"
+        },
+        {
+          "text": "我也喜欢这里。你常来吗？",
+          "pronunciation": "Wǒ yě xǐhuān zhèlǐ. Nǐ cháng lái ma?",
+          "translation": "I like it here too. Do you come often?"
+        },
+        {
+          "text": "真的呀！那你呢？",
+          "pronunciation": "Zhēn de ya! Nà nǐ ne?",
+          "translation": "Really! How about you?"
+        },
+        {
+          "text": "你这么说，我都有点儿脸红了。",
+          "pronunciation": "Nǐ zhème shuō, wǒ dōu yǒudiǎnr liǎnhóng le.",
+          "translation": "You’re making me blush."
+        },
+        {
+          "text": "再陪我一会儿，好吗？",
+          "pronunciation": "Zài péi wǒ yíhuìr, hǎo ma?",
+          "translation": "Stay with me a little longer, okay?"
+        },
+        {
+          "text": "别这么着急嘛，我们还不太熟呢！",
+          "pronunciation": "Bié zhème zháojí ma, wǒmen hái bú tài shú ne!",
+          "translation": "Slow down, we’re still getting to know each other!"
+        }
+      ]
+    },
+    {
+      "name": "Building chemistry",
+      "threshold": 30,
+      "guidance": "Use playful teasing, emotional openness and light compliments.",
+      "lines": [
+        {
+          "text": "那我可要当真了！你周末有空吗？",
+          "pronunciation": "Nà wǒ kě yào dàngzhēn le! Nǐ zhōumò yǒu kòng ma?",
+          "translation": "I might take you seriously! Are you free this weekend?"
+        },
+        {
+          "text": "猜猜我今天为什么这么开心。",
+          "pronunciation": "Cāicai wǒ jīntiān wèishénme zhème kāixīn.",
+          "translation": "Guess why I’m so happy today."
+        },
+        {
+          "text": "你也会紧张呀？我还以为只有我呢。",
+          "pronunciation": "Nǐ yě huì jǐnzhāng ya? Wǒ hái yǐwéi zhǐ yǒu wǒ ne.",
+          "translation": "You get nervous too? I thought it was just me."
+        },
+        {
+          "text": "你这么说，我都有点儿脸红了。",
+          "pronunciation": "Nǐ zhème shuō, wǒ dōu yǒudiǎnr liǎnhóng le.",
+          "translation": "You’re making me blush."
+        }
+      ]
+    },
+    {
+      "name": "After hours",
+      "threshold": 65,
+      "guidance": "Late-night romance, closeness and bold banter. Keep it consensual and non-graphic.",
+      "lines": [
+        {
+          "text": "好啊。我们去河边走走吧。",
+          "pronunciation": "Hǎo a. Wǒmen qù hébiān zǒuzou ba.",
+          "translation": "Sure. Let’s take a walk by the river."
+        },
+        {
+          "text": "我也想你了。想听一首歌吗？",
+          "pronunciation": "Wǒ yě xiǎng nǐ le. Xiǎng tīng yì shǒu gē ma?",
+          "translation": "I missed you too. Want to hear a song?"
+        },
+        {
+          "text": "有你在，我就不想回家了。",
+          "pronunciation": "Yǒu nǐ zài, wǒ jiù bù xiǎng huí jiā le.",
+          "translation": "With you here, I don’t feel like going home."
+        },
+        {
+          "text": "再陪我一会儿，好吗？",
+          "pronunciation": "Zài péi wǒ yíhuìr, hǎo ma?",
+          "translation": "Stay with me a little longer, okay?"
+        }
+      ]
+    }
+  ]
+}

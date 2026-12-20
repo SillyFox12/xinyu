@@ -1,7 +1,20 @@
+export const classicId = 'official.xinyu-classic';
+export const questIds = ['identity_anchoring','preferences_feelings','time_planning','environment_now','discourse_glue'] as const;
 const engineVersion = '0.2.0';
-const text = {type: 'string', pattern: '\\S', description: 'nonblank text'};
-const version = {type: 'string', pattern: '^\\d+\\.\\d+\\.\\d+$', description: 'a version such as 1.0.0'};
+const text = {type: 'string', pattern: '\\S', description: 'nonblank text'} as const;
+const version = {type: 'string', pattern: '^\\d+\\.\\d+\\.\\d+$', description: 'a version such as 1.0.0'} as const;
 const segment = '[a-z0-9]+(?:-[a-z0-9]+)*';
+const line = {
+  type: 'object', required: ['text', 'pronunciation', 'translation'],
+  properties: {text, pronunciation: text, translation: text}
+} as const;
+const stage = {
+  type: 'object', required: ['name', 'threshold', 'guidance', 'lines'],
+  properties: {
+    name: text, threshold: {type: 'integer', minimum: 0, maximum: 100}, guidance: text,
+    lines: {type: 'array', items: line, minItems: 1}
+  }
+} as const;
 const manifest = {
   type: 'object',
   required: ['schemaVersion', 'id', 'name', 'version', 'language'],
@@ -9,7 +22,8 @@ const manifest = {
     schemaVersion: {const: 1},
     id: {type: 'string', pattern: '^' + segment + '(?:\\.' + segment + ')*$', description: 'a lowercase pack ID such as school.tea-shop'},
     name: text, version, language: {const: 'zh-CN'},
-    minimumEngineVersion: {...version, default: engineVersion}
+    minimumEngineVersion: {...version, default: engineVersion},
+    stages: {type: 'array', items: stage, minItems: 3, maxItems: 3}
   }
 } as const;
 const character = {
@@ -20,11 +34,18 @@ const character = {
     name: text,
     personality: {type: 'string', default: 'Friendly, patient and supportive.'},
     portrait: {...text, default: 'default'},
-    greeting: {
-      type: 'object',
-      required: ['text', 'pronunciation', 'translation'],
-      properties: {text, pronunciation: text, translation: text}
-    }
+    greeting: line,
+    maxEnglishWords: {type: 'integer', minimum: 0, maximum: 500, default: 3},
+    level: {...text, default: 'Beginner'},
+    hanzi: {type: 'string', default: ''}, role: {type: 'string', default: ''},
+    scene: {...text, default: 'Conversation'}, hsk: {type: 'string', default: ''},
+    voice: {...text, default: 'zh-CN-XiaoxiaoNeural'}, topics: {type: 'string', default: ''},
+    tip: {type: 'string', default: ''},
+    gallery: {type: 'object', required: ['25','50','75','100'],
+      properties: {'25': text, '50': text, '75': text, '100': text}},
+    dialogue: {type: 'array', items: {
+      type: 'object', required: [...line.required, 'keywords'], properties: {...line.properties, keywords: text}
+    }}
   }
 } as const;
 
@@ -57,15 +78,16 @@ type Diagnostic = {
 type ObjectRule = {
   required: readonly string[];
   properties: Record<string, ObjectRule | {const: string | number} |
-    {type: string; pattern?: string; description?: string; default?: string}>;
+    {type: 'integer'; minimum: number; maximum: number; default?: number} |
+    {type: 'array'; items: ObjectRule; minItems?: number; maxItems?: number} |
+    {type: 'string'; pattern?: string; description?: string; default?: string}>;
 };
 
-// Every v1 property is required or has a default after validation.
-type Normalized<T> = T extends {properties: infer P}
-  ? {-readonly [K in keyof P]: Normalized<P[K]>}
-  : T extends {const: infer C} ? C : string;
+type Normalized<T> = T extends {properties: infer P, required: readonly (infer R)[]}
+  ? {-readonly [K in keyof P]: Normalized<P[K]> | (K extends R ? never : P[K] extends {default: unknown} ? never : undefined)}
+  : T extends {items: infer I} ? Normalized<I>[]
+  : T extends {type: 'integer'} ? number : T extends {const: infer C} ? C : string;
 
-// Only the object, string and constant rules used by the v1 documents.
 function check(value: unknown, rule: ObjectRule, file: string, diagnostics: Diagnostic[], path = '') {
   const error = (field: string, expected: string) => diagnostics.push({
     severity: 'error', file, field, expected, suggestion: 'Set ' + field + ' to ' + expected + '.'
@@ -91,6 +113,13 @@ function check(value: unknown, rule: ObjectRule, file: string, diagnostics: Diag
     if ('properties' in child) check(item, child, file, diagnostics, field(key));
     else if ('const' in child) {
       if (item !== child.const) error(field(key), JSON.stringify(child.const));
+    } else if (child.type === 'integer') {
+      if (typeof item !== 'number' || !Number.isInteger(item) || item < child.minimum || item > child.maximum)
+        error(field(key), 'an integer from ' + child.minimum + ' to ' + child.maximum);
+    } else if (child.type === 'array') {
+      if (!Array.isArray(item) || item.length < (child.minItems ?? 0) || item.length > (child.maxItems ?? Infinity))
+        error(field(key), 'a list of the required length');
+      else item.forEach((childItem, i) => check(childItem, child.items, file, diagnostics, field(key) + '.' + i));
     } else if (typeof item !== 'string' || (child.pattern && !new RegExp(child.pattern).test(item))) {
       error(field(key), child.description ?? 'a string');
     }
@@ -148,7 +177,9 @@ export function validatePack(files: Record<string, string>) {
   }
 
   const characters = entries.map(entry => ({
-    ...entry, level: 'Beginner', maxEnglishWords: 3, requiredQuests: [] as string[]
+    ...entry, packId: meta.id, stages: meta.stages ?? [], dialogue: entry.dialogue ?? [],
+    gallery: (entry.gallery ?? {}) as Record<number, string>, requiredQuests: meta.id === classicId ? [...questIds] : [],
+    max_english_words: entry.maxEnglishWords
   }));
   return {pack: {manifest: meta, characters}, diagnostics};
 }

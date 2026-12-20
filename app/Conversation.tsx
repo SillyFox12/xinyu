@@ -1,6 +1,6 @@
 import {Fragment,useEffect,useRef,useState} from 'react';
 import {LockKeyhole,Eye,EyeOff,GraduationCap,Coffee} from 'lucide-react';
-import {stages,type Character} from '../data/characters';
+import {type Character} from '../data/characters';
 import type {Turn,LearnedEntry} from '../lib/gameEngine';
 import {ChunkReader,ChunkText} from './Chunks';
 import {CoachNote} from './CoachNote';
@@ -10,22 +10,22 @@ import {Sound} from './Sound';
 
 function Bubble({c,reply,pinyin}:{c:Character;reply?:ChatTurnResponse;pinyin:boolean}){
  const [meaning,reveal]=useState(false),[tip,explain]=useState(false);
- const [h,py,en]=reply?[reply.character_reply_hanzi,reply.character_reply_pinyin,reply.english_translation]:c.greeting;
+ const [h,py,en]=reply?[reply.character_reply_hanzi,reply.character_reply_pinyin,reply.english_translation]:[c.greeting.text,c.greeting.pronunciation,c.greeting.translation];
  return <div className="incoming"><Avatar c={c}/><div className="bubble">
  {pinyin&&<div className="roman">{py}</div>}
  <ChunkText hanzi={h} pinyin={py} english={en}/>
  {meaning&&<p>{en}</p>}
  <div className="tools"><Sound c={c} text={h} label/><Sound c={c} text={h} label slow/>
  <button onClick={()=>reveal(!meaning)} aria-expanded={meaning}>{meaning?<EyeOff/>:<Eye/>}{meaning?'Hide':'Translate'}</button>
- {!reply&&<button onClick={()=>explain(!tip)} aria-expanded={tip}><GraduationCap/>Grammar tip</button>}</div>
- {tip&&<div className="tip">{['想 + verb means “would like to.” Try 我想喝茶。','Add 吗 to turn a statement into a yes-or-no question.','还没 + verb means “haven’t done it yet.”'][['lin','su','ye'].indexOf(c.id)]}</div>}
+ {!reply&&c.tip&&<button onClick={()=>explain(!tip)} aria-expanded={tip}><GraduationCap/>Grammar tip</button>}</div>
+ {tip&&<div className="tip">{c.tip}</div>}
  </div></div>
 }
 export function Conversation({c,stage,turns,practiceMode,pinyin,busy,hints,notebook,retry,words,highlight,addChunk}:{words:LearnedEntry[];highlight:boolean;addChunk:(entry:LearnedEntry)=>void;retry:(index:number,attempt:string)=>void;c:Character;stage:number;turns:Turn[];practiceMode:boolean;pinyin:boolean;busy:boolean;hints:boolean;notebook:()=>void}){
  const feed=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[turns.length,busy,hints]);
  return <>
- <div className="chatHead"><div className="stageIcon"><Coffee size={21}/></div><div><small>Stage 0{stage}</small><h3>{stages[stage-1]}</h3></div>
+ <div className="chatHead"><div className="stageIcon"><Coffee size={21}/></div><div><small>Stage 0{stage}</small><h3>{c.stages[stage-1]?.name??c.scene}</h3></div>
  <span title={practiceMode?'Scripted replies and a limited English dictionary':'AI conversation'}>{practiceMode?'Practice mode':'AI chat'}</span></div>
  <ChunkReader c={c} stage={stage} words={words} highlight={highlight} addChunk={addChunk} practiceMode={practiceMode}>
  <div className="feed" ref={feed} aria-live="polite">

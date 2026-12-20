@@ -11,15 +11,25 @@ import {Avatar,Briefing,Gallery,Modal,Notebook,Partners} from './Panels';
 import {Scene} from './Scene';
 import {Conversation} from './Conversation';
 
+import {characters,type Character} from '../data/characters';
+
 type Panel='Notebook'|'Gallery'|'Phrasebook'|'Characters'|null;
-export default function Game({practiceMode}:{practiceMode:boolean}){
- const {game,set,ready,story:p,c,warning,isTtsSpeaking,setTtsSpeaking,accept,retry,dismiss,addChunk}=useGameStore();
+
+type Pack = {manifest:{id:string};characters:Character[]};
+export default function Game({practiceMode,packs}:{practiceMode:boolean;packs?:Pack[]}){
+ const roster=packs?packs[0]?.characters:characters;
+ if(!roster?.length)return <p>No playable characters available.</p>;
+ return <Session key={roster[0].packId} roster={roster} practiceMode={practiceMode}/>;
+}
+function Session({practiceMode,roster}:{practiceMode:boolean;roster:Character[]}){
+ const {game,set,ready,story:p,c,warning,isTtsSpeaking,setTtsSpeaking,accept,retry,dismiss,addChunk}=useGameStore(roster);
  const [panel,open]=useState<Panel>(null),[text,write]=useState(''),[busy,wait]=useState(false);
  const [hints,showHints]=useState(false),[error,report]=useState('');
  const box=useRef<HTMLTextAreaElement>(null),overlay=useRef<HTMLDivElement>(null);
  const last=p.turns.at(-1)?.reply;
  const check=validate(text,c,game.learnedWords);
- const first=!p.seen.includes(p.stage);
+ const staged=c.stages.length>0;
+ const first=staged&&!p.seen.includes(p.stage);
  const place=first?'Phrasebook':panel;
  const mood=last?.emotion_state||'neutral';
  const advice=practiceMode?suggestions(p,c):last?.reply_hints||suggestions(p,c);
@@ -36,9 +46,9 @@ export default function Game({practiceMode}:{practiceMode:boolean}){
    let reply:ChatTurnResponse;
    if(practiceMode)reply=practice(value,c,p);
    else{
-    const history=[{role:'assistant',content:c.greeting[0]},...p.turns.slice(-7).flatMap(t=>[{role:'user',content:t.text},{role:'assistant',content:t.reply.character_reply_hanzi}])];
+    const history=[{role:'assistant',content:c.greeting.text},...p.turns.slice(-7).flatMap(t=>[{role:'user',content:t.text},{role:'assistant',content:t.reply.character_reply_hanzi}])];
     const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({id:c.id,text:value,history,quests:p.quests,affection:p.affection,locked:game.learnedWords.filter(isEnglishLock).map(w=>w.english)})});
+     body:JSON.stringify({packId:c.packId,id:c.id,text:value,history,quests:p.quests,affection:p.affection,locked:game.learnedWords.filter(isEnglishLock).map(w=>w.english)})});
     const data=await res.json();
     if(!res.ok)throw Error(data.error||'Try sending again.');
     reply=data;
@@ -60,8 +70,8 @@ export default function Game({practiceMode}:{practiceMode:boolean}){
   title="Highlight Known Chunks" onClick={()=>set(g=>({...g,highlightChunks:!g.highlightChunks}))}>
   <Highlighter/><span>Highlight Known Chunks</span>
  </button>
- <button aria-label="Stage Phrasebook" onClick={()=>open('Phrasebook')}><BookOpen/><span>Phrasebook</span></button>
- <button aria-label="Gallery" onClick={()=>open('Gallery')}><Images/><span>Gallery</span></button>
+ {staged&&<><button aria-label="Stage Phrasebook" onClick={()=>open('Phrasebook')}><BookOpen/><span>Phrasebook</span></button>
+ <button aria-label="Gallery" onClick={()=>open('Gallery')}><Images/><span>Gallery</span></button></>}
  <button aria-label={'Notebook '+game.learnedWords.length} className="notebook" onClick={()=>open('Notebook')}><NotebookPen/><span>Notebook</span><b>{game.learnedWords.length}</b></button>
  </div></nav></header>
  {warning&&<div role="alert">{warning}</div>}
@@ -71,7 +81,7 @@ export default function Game({practiceMode}:{practiceMode:boolean}){
  <Conversation words={game.learnedWords} highlight={game.highlightChunks} addChunk={addChunk} retry={retry} key={c.id} c={c} stage={p.stage} turns={p.turns} practiceMode={practiceMode} pinyin={game.pinyin} busy={busy} hints={hints} notebook={()=>open('Notebook')}/>
  <div className="composer">
  <div className="hintHead"><button aria-expanded={hints} disabled={busy} onClick={()=>showHints(!hints)}><Lightbulb size={16}/>Need a hint?<ChevronDown size={14}/></button>
- <button onClick={()=>open('Phrasebook')}><Sparkles size={14}/>Phrase bonus +3</button></div>
+ {staged&&<button onClick={()=>open('Phrasebook')}><Sparkles size={14}/>Phrase bonus +3</button>}</div>
  {hints&&<div className="hints">{advice.map((a,i)=><button key={i} onClick={()=>{write(a.hanzi);showHints(false);report('');box.current?.focus()}}><small>{a.tone}</small><b lang="zh">{a.hanzi}</b>{game.pinyin&&<span>{a.pinyin}</span>}{a.english}</button>)}</div>}
  {check.locked.map(w=><div role="alert" key={w.id} title={lockMessage(w)}><b>{w.english}</b> · {lockMessage(w)}</div>)}
  {error&&<div role="alert">{error}</div>}
@@ -91,8 +101,8 @@ export default function Game({practiceMode}:{practiceMode:boolean}){
  </section>
  </main>
  {place==='Phrasebook'?<Briefing c={c} p={p} first={first} close={close}/>:place&&<Modal title={place} kind={place==='Notebook'?'drawer':'popup'} close={close}>
- {place==='Notebook'?<Notebook words={game.learnedWords} mark={selected=>set(g=>({...g,learnedWords:markExported(g.learnedWords,selected)}))}/>:
- place==='Characters'?<Partners stories={game.stories} id={c.id} change={id=>{set(g=>({...g,id}));write('');report('');showHints(false);close()}}/>:<Gallery c={c} p={p}/>}
+ {place==='Notebook'?<Notebook characters={roster} words={game.learnedWords} mark={selected=>set(g=>({...g,learnedWords:markExported(g.learnedWords,selected)}))}/>:
+ place==='Characters'?<Partners characters={roster} stories={game.stories} id={c.id} change={id=>{set(g=>({...g,id}));write('');report('');showHints(false);close()}}/>:<Gallery c={c} p={p}/>}
  </Modal>}
  </TtsActivity.Provider>
 }
