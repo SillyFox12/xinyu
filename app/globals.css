@@ -8,7 +8,7 @@ h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,serif;line-height:1.14;font-weight
 h1{font-size:35px}h2{font-size:29px}h3{font-weight:650;font-size:18px}
 p{color:var(--sub)}b,strong{font-weight:650}strong{color:var(--red)}small{font-size:12px;color:var(--sub)}
 button,summary,select{cursor:pointer}
-button,summary,.flex,nav,.navtools,.brand,.place,.word,.tools,.count,.search,.incoming,.hintHead,.chatHead,.editor,.divider,.phrase,.affection b,.outgoing,.segments small{display:flex;align-items:center;gap:8px}
+button,summary,.flex,nav,.navtools,.brand,.place,.word,.tools,.count,.search,.incoming,.hintHead,.chatHead,.editor,.divider,.phrase,.affection b,.playerTurn,.segments small{display:flex;align-items:center;gap:8px}
 button{border:none;background:none;padding:0;justify-content:center;font-weight:550;border-radius:10px;transition:background .18s,color .18s}
 button:disabled{cursor:default}button:hover:not(:disabled){color:var(--red)}
 button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid #ea9b79;outline-offset:2px}
@@ -33,7 +33,7 @@ nav{height:76px;gap:27px}
 .notebook,.won,.switch:hover,.mood,.tasks summary span,.hintHead button:first-child,.mined,.sound,.partner.active{color:var(--red);background:var(--rose)}
 .notebook b{background:var(--red);color:white;padding:1px 6px;border-radius:12px;font-size:11px}
 main{display:grid;grid-template-columns:minmax(0,39fr) minmax(0,61fr);gap:22px;padding:24px 0;height:clamp(754px,calc(100dvh - 77px),965px)}
-aside,.profile,.chat,.drawer section,.outgoing,.coverText{display:flex;flex-direction:column;min-height:0}
+aside,.profile,.chat,.drawer section,.playerTurn,.coverText{display:flex;flex-direction:column;min-height:0}
 aside{gap:16px}.profile,.portrait,.feed,.entries{flex:1;min-height:0}
 .card,dialog{background:var(--white);border:1px solid var(--edge);border-radius:22px;box-shadow:0 5px 20px #58302f06,0 2px 5px #58302f05;overflow:hidden}
 .portrait,.cover{position:relative;background-size:cover;background-position:center 41%;isolation:isolate}
@@ -72,17 +72,17 @@ summary{list-style:none;font-size:15px}summary::-webkit-details-marker{display:n
 .divider{color:#98837c;font-size:12px;justify-content:center;margin:0 0 24px;gap:12px}
 .divider i{width:56px;height:1px;background:var(--edge)}
 .incoming{align-items:flex-start;gap:11px;margin-bottom:9px}
-.bubble,.outgoing span{border-radius:3px 18px 18px 18px;border:1px solid var(--edge);background:white;padding:16px 19px;max-width:85%;box-shadow:0 2px 6px #6e3b2a05;overflow-wrap:anywhere}
-.bubble [lang],.outgoing span{font-size:21px}
+.bubble,.playerTurn span{border-radius:3px 18px 18px 18px;border:1px solid var(--edge);background:white;padding:16px 19px;max-width:85%;box-shadow:0 2px 6px #6e3b2a05;overflow-wrap:anywhere}
+.bubble [lang],.playerTurn span{font-size:21px}
 .roman{font-size:14px;color:#926654;margin-bottom:4px}
 .bubble p,.tip{margin-top:9px}
 .tools{gap:8px;margin-top:13px;flex-wrap:wrap}.tools button,.hintHead button{font-size:12px;gap:5px;padding:6px 9px;border-radius:20px}
 .tools svg{width:15px;height:15px}.tools button:not(.sound){color:#73606a;background:#f6f3f1}
 .tools button:hover:not(:disabled),.sound:hover:not(:disabled){background:#ffe0d6}
 .tip{font-size:13px;padding:10px 12px;background:var(--muted);border-radius:9px}
-.outgoing{align-items:flex-end;margin:20px 0 16px;gap:4px}
-.outgoing span{background:#ffe5dc;border:1px solid #f6d4cd;border-radius:18px 3px 18px 18px;padding:11px 17px;white-space:pre-wrap}
-.outgoing small{color:var(--red)}.mined{margin:6px auto;padding:4px 10px;font-size:12px}
+.playerTurn{align-items:flex-end;margin:20px 0 16px;gap:4px}
+.playerTurn span{background:#ffe5dc;border:1px solid #f6d4cd;border-radius:18px 3px 18px 18px;padding:11px 17px;white-space:pre-wrap}
+.playerTurn small{color:var(--red)}.mined{margin:6px auto;padding:4px 10px;font-size:12px}
 .composer{border-top:1px solid var(--edge);padding:15px 23px 18px}
 .hintHead{margin-bottom:11px}.hintHead button:first-child{background:#fff1d7;color:#865120;padding:7px 12px}
 .hintHead button:last-child{color:var(--red)}
@@ -159,7 +159,7 @@ dialog section{position:relative}
  .affection{padding:24px 18px}.tasks{padding:10px 16px}.tasks:not([open]) .taskBody{display:none}
  .chat{height:max(430px,calc(100dvh - 282px))}.chatHead{padding:11px 15px}.chatHead h3{font-size:16px}.hints{max-height:100px}
  .chatHead>span{font-size:11px}.feed{padding:13px}.incoming{gap:7px}.incoming .avatar{width:30px;height:30px}
- .bubble{padding:12px 14px;max-width:calc(100% - 37px)}.roman{font-size:13px}.bubble [lang],.outgoing span{font-size:18px}
+ .bubble{padding:12px 14px;max-width:calc(100% - 37px)}.roman{font-size:13px}.bubble [lang],.playerTurn span{font-size:18px}
  .composer{padding:11px 13px}.hints{grid-template-columns:1fr;max-height:130px}.hints button>*{display:inline;margin-right:6px}
  .hints button{padding:5px}.hints small{display:none}
  .brief{width:520px}.brief section{display:block}
@@ -181,10 +181,10 @@ dialog section{position:relative}
 }
 
 /* Coach's notes belong to the player turn, including the one-time reward. */
-.outgoing .coachBadge,.drillResult{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600}
-.outgoing .coachBadge{padding:4px 10px;border-radius:20px;line-height:1.5;margin-top:2px}
-.outgoing .natural,.drillResult{color:var(--teal)}
-.outgoing .natural{background:#e9f5ee}
+.playerTurn .coachBadge,.drillResult{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600}
+.playerTurn .coachBadge{padding:4px 10px;border-radius:20px;line-height:1.5;margin-top:2px}
+.playerTurn .natural,.drillResult{color:var(--teal)}
+.playerTurn .natural{background:#e9f5ee}
 .coachTip{color:#8c5109;background:#ffefcb}
 .coachTip:hover:not(:disabled){background:#ffe5a8;color:#7d4300}
 .coachTip[aria-expanded=true] svg{transform:rotate(180deg)}
@@ -309,4 +309,10 @@ nav:has(.bgm) .chunkSwitch{padding:9px}
  .musicControls.open{left:-32px}
 }
 
+.partner.pack{display:flex;align-items:center;gap:8px}
+.pack div{flex:1;overflow-wrap:anywhere}
+.pack small{display:block;margin-top:4px}
+.pack button{padding:8px;color:var(--red);background:var(--rose)}
+@media(max-width:475px){nav .navtools button{padding-inline:4px}nav .brand em{display:none}}
+@media(max-width:390px){nav:has(.bgm) .brand{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

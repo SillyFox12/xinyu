@@ -22,6 +22,7 @@ function Bubble({c,reply,pinyin}:{c:Character;reply?:ChatTurnResponse;pinyin:boo
  </div></div>
 }
 export function Conversation({c,stage,turns,practiceMode,pinyin,busy,hints,notebook,retry,words,highlight,addChunk}:{words:LearnedEntry[];highlight:boolean;addChunk:(entry:LearnedEntry)=>void;retry:(index:number,attempt:string)=>void;c:Character;stage:number;turns:Turn[];practiceMode:boolean;pinyin:boolean;busy:boolean;hints:boolean;notebook:()=>void}){
+ const staged=c.stages.length>0;
  const feed=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[turns.length,busy,hints]);
  return <>
@@ -32,10 +33,10 @@ export function Conversation({c,stage,turns,practiceMode,pinyin,busy,hints,noteb
  <div className="divider"><i/>{c.scene}<i/></div>
  <Bubble c={c} pinyin={pinyin}/>
  {turns.map(({text,reply,gain,bonus},i)=><Fragment key={i}>
- <div className="outgoing">
-  <span lang="zh">{text}</span>
+ <div className={staged?"playerTurn outgoing":"playerTurn"}>
+  <span className={staged?undefined:"outgoing"} lang="zh">{text}</span>
   <CoachNote c={c} turn={turns[i]} pinyin={pinyin} onCorrect={attempt=>retry(i,attempt)}/>
-  <small>{gain>0?'+':''}{gain} ♥ {bonus?' · Phrase +3':''}</small></div>
+  {staged&&<small>{gain>0?'+':''}{gain} ♥ {bonus?' · Phrase +3':''}</small>}</div>
  <Bubble c={c} pinyin={pinyin} reply={reply}/>
  {reply.newly_learned_words.map(w=><button key={w.english} className="mined" onClick={notebook}><LockKeyhole size={13}/>{w.english} → {w.hanzi} {pinyin?w.pinyin:''}</button>)}
  </Fragment>)}

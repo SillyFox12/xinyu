@@ -13,7 +13,7 @@ type Options = {
 };
 type Character = NonNullable<ReturnType<typeof validatePack>['pack']>['characters'][number];
 type Asset = {bytes: Buffer; contentType: string};
-type Pack = {folder: string; characters: Map<string, Character>; assets: Map<string, Asset>};
+type Pack = {folder: string; name: string; characters: Map<string, Character>; assets: Map<string, Asset>};
 type Diagnostic = {folder: string; file: string; severity: 'warning' | 'error'; message: string};
 
 function mediaType(file: string, bytes: Buffer) {
@@ -88,7 +88,7 @@ export async function loadRegistry(options: Options) {
         conflicts.add(id);
         throw Error(message);
       }
-      packs.set(id, {folder, characters: byId, assets});
+      packs.set(id, {folder, name: result.pack.manifest.name, characters: byId, assets});
     } catch (error) {
       diagnostics.push({folder, file, severity: 'error', message: String(error)});
     }
@@ -106,8 +106,16 @@ export async function loadRegistry(options: Options) {
     }
   }
 
+  const packIds = [...packs.keys()].sort();
   return {
-    packIds: [...packs.keys()].sort(),
+    packIds,
+    catalog: {
+      packs: packIds.map(id => {
+        const pack = packs.get(id)!;
+        return {manifest: {id, name: pack.name}, characters: [...pack.characters.values()]};
+      }),
+      errors: diagnostics.filter(d => d.severity === 'error').map(({folder,file,message}) => ({folder,file,message}))
+    },
     diagnostics,
     roster(id: string) {
       return Array.from(packs.get(id)?.characters.values() ?? []);

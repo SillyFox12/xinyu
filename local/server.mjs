@@ -18,6 +18,9 @@ for(const endpoint of ['chat','define-chunk','tts','anki']){
  routes.set('/api/'+endpoint,POST);
 }
 const {GET:playlist}=await import('../app/api/sfx-tracks/route.ts');
+const {GET:asset}=await import('../app/api/pack-asset/route.ts');
+const {gameRegistry}=await import('../lib/packRegistry.ts');
+const {catalog}=await gameRegistry();
 const host='127.0.0.1:3177';
 export const origin='http://'+host;
 const audioTypes={'.mp3':'audio/mpeg','.wav':'audio/wav','.ogg':'audio/ogg'};
@@ -56,6 +59,8 @@ export const server=createServer(async (req,res)=>{
   if(req.method!=='GET') return stop(405);
   if(path==='/') return await file('local/index.html','text/html; charset=utf-8');
   if(path==='/favicon.ico') return stop(204);
+  if(path==='/api/packs') return await send(Response.json(catalog,{headers:{'Cache-Control':'no-store'}}));
+  if(path==='/api/pack-asset') return await send(await asset(new Request(origin+req.url)));
   if(path==='/api/sfx-tracks') return await send(playlist());
   if(/^\/sprites\/(lin|su|ye)\/(0|25|50|75|100)\.svg$/.test(path)) return await file('public'+path,'image/svg+xml');
   if(path.startsWith('/sfx/') && (await playlist().json()).tracks.includes(path)){

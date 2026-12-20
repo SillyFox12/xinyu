@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {BookOpen,Images,NotebookPen,ChevronDown,Languages,Highlighter,Lightbulb,Send,MessageCircleHeart,Sparkles,LoaderCircle} from 'lucide-react';
+import {BookOpen,Images,NotebookPen,ChevronDown,Languages,Highlighter,Lightbulb,Send,MessageCircleHeart,Sparkles,LoaderCircle,Layers} from 'lucide-react';
 import {TtsActivity,useGameStore} from '../hooks/useGameStore';
 import {BgmPlayer} from '../components/BgmPlayer';
 import {markExported} from '../lib/ankiExport';
@@ -12,16 +12,67 @@ import {Scene} from './Scene';
 import {Conversation} from './Conversation';
 
 import {characters,type Character} from '../data/characters';
+import {classicId} from '../lib/packFormat';
+import type {loadRegistry} from '../lib/packRegistry';
 
 type Panel='Notebook'|'Gallery'|'Phrasebook'|'Characters'|null;
 
-type Pack = {manifest:{id:string};characters:Character[]};
-export default function Game({practiceMode,packs}:{practiceMode:boolean;packs?:Pack[]}){
- const roster=packs?packs[0]?.characters:characters;
- if(!roster?.length)return <p>No playable characters available.</p>;
- return <Session key={roster[0].packId} roster={roster} practiceMode={practiceMode}/>;
+type Catalog=Awaited<ReturnType<typeof loadRegistry>>['catalog'];
+type Choices={selected:string;disabled:string[]};
+const packKey='xinyu.packs.v1';
+export default function Game({practiceMode,packs,errors=[]}:{practiceMode:boolean}&Partial<Catalog>){
+ const [choices,setChoices]=useState<Choices>();
+ const [managing,manage]=useState(false);
+ const [warning,warn]=useState(false);
+ useEffect(()=>{
+  try{
+   const saved=JSON.parse(localStorage.getItem(packKey)??'null');
+   if(typeof saved?.selected==='string'&&Array.isArray(saved.disabled)){
+    setChoices(saved);
+    return;
+   }
+  }catch{ /* The session reports unavailable storage. */ }
+  setChoices({selected:classicId,disabled:[]});
+ },[]);
+ if(!packs)return <Session roster={characters} practiceMode={practiceMode}/>;
+ if(!choices)return <div className="loading">心语</div>;
+ const active=packs.filter(p=>!choices.disabled.includes(p.manifest.id));
+ const current=active.find(p=>p.manifest.id===choices.selected)??active.find(p=>p.manifest.id===classicId)??active[0];
+ function choose(selected:string,disabled:string[]){
+  const next={selected,disabled};
+  setChoices(next);
+  try{localStorage.setItem(packKey,JSON.stringify(next))}catch{warn(true)}
+ }
+ const openPacks=()=>manage(true);
+ return <>
+  {warning&&<div role="alert">Pack preferences are available in memory only.</div>}
+  {current?<Session key={current.manifest.id} roster={current.characters} practiceMode={practiceMode} openPacks={openPacks}/>:
+   <div className="empty"><p>No playable packs. Enable a pack or add a folder to mods and restart Xinyu.</p>
+    <button className="primary" onClick={openPacks}>Manage packs</button></div>}
+  {managing&&<Modal title="Content packs" kind="popup" close={()=>manage(false)}>
+   <div className="eyebrow">Xinyu</div><h2>Content packs</h2>
+   <p>Add a folder to mods and restart Xinyu to discover new packs.</p>
+   {packs.map(({manifest:{id,name}})=>{
+    const off=choices.disabled.includes(id);
+    const playing=current?.manifest.id===id;
+    return <div role="group" aria-label={name} className="partner pack" key={id}>
+     <div><b>{name}</b> <small>{off?'Disabled by you':playing?'Active · Playing':'Active'}</small></div>{' '}
+     {!off&&<button onClick={()=>{choose(id,choices.disabled);manage(false)}}>Play</button>}
+     <button onClick={()=>{
+      choose(playing?classicId:current?.manifest.id??classicId,off?choices.disabled.filter(x=>x!==id):[...choices.disabled,id]);
+      if(playing||!current)manage(false);
+     }}>{off?'Enable':'Disable'}</button>
+    </div>;
+   })}
+   {[...new Set(errors.map(e=>e.folder))].map(folder=><div role="group" aria-label={folder} className="partner pack" key={folder}>
+    <div><b>{folder}</b> <small>Invalid</small>
+     {errors.filter(e=>e.folder===folder).map(({file,message},i)=><small key={i}> {file} · {message}</small>)}
+    </div>
+   </div>)}
+  </Modal>}
+ </>;
 }
-function Session({practiceMode,roster}:{practiceMode:boolean;roster:Character[]}){
+function Session({practiceMode,roster,openPacks}:{practiceMode:boolean;roster:Character[];openPacks?:()=>void}){
  const {game,set,ready,story:p,c,warning,blocked,isTtsSpeaking,setTtsSpeaking,accept,retry,dismiss,addChunk}=useGameStore(roster);
  const [panel,open]=useState<Panel>(null),[text,write]=useState(''),[busy,wait]=useState(false);
  const [hints,showHints]=useState(false),[error,report]=useState('');
@@ -57,7 +108,8 @@ function Session({practiceMode,roster}:{practiceMode:boolean;roster:Character[]}
   }catch(err){report(err instanceof Error?err.message:'Try sending again.')}finally{wait(false)}
  }
  if(!ready)return <div className="loading">心语</div>;
- if(blocked)return <div role="alert">{blocked} Your save is intact. Reinstall a compatible pack to resume.</div>;
+ if(blocked)return <div role="alert">{blocked} Your save is intact. Reinstall a compatible pack to resume.
+  {openPacks&&<button onClick={openPacks}>Manage packs</button>}</div>;
  return <TtsActivity.Provider value={setTtsSpeaking}>
  <header><nav>
  <div className="brand"><span><MessageCircleHeart size={25}/></span>Xinyu <em>心语</em></div>
@@ -66,6 +118,7 @@ function Session({practiceMode,roster}:{practiceMode:boolean;roster:Character[]}
   onVolume={bgmVolume=>set(g=>({...g,bgmVolume}))}
   onMute={bgmMuted=>set(g=>({...g,bgmMuted}))}/>
  <div className="navtools">
+ {openPacks&&<button aria-label="Manage packs" title="Manage packs" disabled={busy} onClick={openPacks}><Layers/></button>}
  <button className="pinyin" aria-label="Pinyin" role="switch" aria-checked={game.pinyin} onClick={()=>set(g=>({...g,pinyin:!g.pinyin}))}><Languages/><span>Pinyin</span><i/></button>
  <button className="chunkSwitch" role="switch" aria-label="Highlight Known Chunks" aria-checked={game.highlightChunks}
   title="Highlight Known Chunks" onClick={()=>set(g=>({...g,highlightChunks:!g.highlightChunks}))}>
