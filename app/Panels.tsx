@@ -3,14 +3,17 @@ import {ArrowRight,Check,ChevronRight,Download,Heart,LockKeyhole,Search,Sparkles
 import {milestones,primers,type Character,type Id} from '../data/characters';
 import {mastered,isEnglishLock,type Progress,type Word} from '../lib/gameEngine';
 import {selectWords,tsv} from '../lib/ankiExport';
+import {classicId} from '../lib/packFormat';
 import {Sound} from './Sound';
 
-export const spritePath=(c:Character,m=0)=>c.portrait==='default'?'':'/sprites/'+c.id+'/'+m+'.svg';
+const assetPath=(c:Character,file:string)=>'/api/pack-asset?'+new URLSearchParams({pack:c.packId,file});
+export const spritePath=(c:Character,m=0)=>c.portrait==='default'?'':c.packId===classicId
+ ? '/sprites/'+c.id+'/'+m+'.svg' : assetPath(c,c.gallery[m]??c.portrait);
 export function sprite(c:Character,m=0){
  const file=c.gallery[m]??c.portrait;
  if(file==='default')return 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 fill=%22%23646186%22/%3E%3Ccircle cx=%2250%22 cy=%2237%22 r=%2220%22 fill=%22white%22/%3E%3Ccircle cx=%2250%22 cy=%22105%22 r=%2243%22 fill=%22white%22/%3E%3C/svg%3E';
  return 'xinyuArt' in globalThis ? artwork(spritePath(c,m))
-  : '/api/pack-asset?'+new URLSearchParams({pack:c.packId,file});
+  : assetPath(c,file);
 }
 function artwork(path:string){
  return (globalThis as {xinyuArt?:Record<string,string>}).xinyuArt?.[path]||path;
@@ -68,6 +71,8 @@ export function Notebook({characters,words,mark}:{characters:Character[];words:W
  const selected=selectWords(words,onlyNew);
  const clean=(s:string)=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
  const visible=words.filter(w=>clean([w.english,w.hanzi,w.pinyin,w.source_sentence_hanzi,w.character_name].join(' ')).includes(clean(query.trim()))).reverse();
+ const speaker=(w:Word)=>characters.find(c=>w.characterId
+  ? c.packId===w.packId&&c.id===w.characterId : c.name===w.character_name)??characters[0];
  const standalone='xinyuArt' in globalThis;
  async function save(textOnly:boolean){
   wait(true);note('');
@@ -89,13 +94,13 @@ export function Notebook({characters,words,mark}:{characters:Character[];words:W
  {!words.length&&<p>Select 1–15 characters in a reply and choose <b>+ Save Chunk</b>. You can also type “我喜欢喝 coffee。” to learn 咖啡. Use either kind of entry in three messages to master it.</p>}</div>}
  {visible.map(w=><article key={w.id}>
  {isEnglishLock(w)?
-  <div className="word"><b>{w.english}</b><LockKeyhole size={14} aria-label="Locked"/><ArrowRight size={15}/><b lang="zh">{w.hanzi}</b>{w.pinyin}<Sound c={characters.find(c=>c.name===w.character_name)!} text={w.hanzi}/></div>:
+  <div className="word"><b>{w.english}</b><LockKeyhole size={14} aria-label="Locked"/><ArrowRight size={15}/><b lang="zh">{w.hanzi}</b>{w.pinyin}<Sound c={speaker(w)} text={w.hanzi}/></div>:
   <div className="savedChunk">
-   {w.image_url&&<img alt={w.character_name+' scene'} src={artwork(w.image_url)}/>}
+   {w.image_url&&<img alt={w.character_name+' scene'} src={artwork(w.image_url)} onError={e=>{e.currentTarget.hidden=true}}/>}
    <div><div className="chunkTitle"><b lang="zh">{w.hanzi}</b><span>Chunk</span></div>
     <small>{w.pinyin}</small>{w.english}
    </div>
-   <Sound c={characters.find(c=>c.name===w.character_name)!} text={w.hanzi}/>
+   <Sound c={speaker(w)} text={w.hanzi}/>
   </div>}
  <div lang="zh">{w.source_sentence_hanzi}</div><small>{w.source_sentence_pinyin}</small><p>{w.context_note}</p>
  <small>{w.character_name} · {new Date(w.learned_at).toLocaleDateString()} {w.exported_to_anki?' · Exported':''}</small>

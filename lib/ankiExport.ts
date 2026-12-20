@@ -9,8 +9,8 @@ const safe=(text:string)=>text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replac
 
 // Resolve only bundled artwork. Never read a client-supplied file path or remote URL.
 export function sceneMedia(w:Word) {
- if(!w.image_url) return undefined;
- const c=characters.find(x=>x.name===w.character_name);
+ if(!w.image_url || w.image_url.startsWith('/api/pack-asset?')) return undefined;
+ const c=characters.find(x=>w.characterId ? x.id===w.characterId && x.packId===w.packId : x.name===w.character_name);
  if(c) for(const m of [0,...milestones]){
   const url='/sprites/'+c.id+'/'+m+'.svg';
   if(w.image_url===url) return {url,file:'xinyu-'+c.id+'-'+m+'.svg'};

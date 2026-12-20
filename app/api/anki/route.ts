@@ -7,7 +7,7 @@ import {synthesize} from '../../../lib/speech';
 import {isEnglishLock,prepareChunkSelection,type Word} from '../../../lib/gameEngine';
 
 function validEntry(w:Word){
- if(!w || !characters.some(c=>c.name===w.character_name)) return false;
+ if(!w || typeof w.character_name!=='string' || !w.character_name.trim()) return false;
  if(isEnglishLock(w)) return validCapture(w);
  if(w.entry_type!=='harvested_chunk'||!validCapture(w,true)||prepareChunkSelection(w.hanzi)!==w.hanzi) return false;
  try { sceneMedia(w); return true } catch { return false }
@@ -24,15 +24,19 @@ export async function POST(request:Request){
   const images=new Set<string>();
   for(let i=0;i<words.length;i+=3){
     const batch=await Promise.all(words.slice(i,i+3).map(async w=>{
-     const voice=characters.find(c=>c.name===w.character_name)!.voice;
-     return {...formatCard(w),audio:await synthesize(isEnglishLock(w)?w.source_sentence_hanzi:w.hanzi,voice)};
+     const voice=characters.find(c=>c.name===w.character_name)?.voice ?? 'zh-CN-XiaoxiaoNeural';
+     return {...formatCard(w),word:w,audio:await synthesize(isEnglishLock(w)?w.source_sentence_hanzi:w.hanzi,voice)};
     }));
     for(const card of batch){
      deck.addMedia(card.file,Buffer.from(card.audio));
      if(card.image&&!images.has(card.image.file)){
-      const bytes=await readFile(join(process.cwd(),'public',card.image.url));
-      deck.addMedia(card.image.file,bytes);
-      images.add(card.image.file);
+      const bytes=await readFile(join(process.cwd(),'public',card.image.url)).catch(error=>{
+       if(error.code!=='ENOENT')throw error;
+      });
+      if(bytes){
+       deck.addMedia(card.image.file,bytes);
+       images.add(card.image.file);
+      }else card.back=formatCard(card.word,false).back;
      }
      deck.addCard(card.front,card.back);
     }

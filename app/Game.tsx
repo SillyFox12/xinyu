@@ -22,14 +22,14 @@ export default function Game({practiceMode,packs}:{practiceMode:boolean;packs?:P
  return <Session key={roster[0].packId} roster={roster} practiceMode={practiceMode}/>;
 }
 function Session({practiceMode,roster}:{practiceMode:boolean;roster:Character[]}){
- const {game,set,ready,story:p,c,warning,isTtsSpeaking,setTtsSpeaking,accept,retry,dismiss,addChunk}=useGameStore(roster);
+ const {game,set,ready,story:p,c,warning,blocked,isTtsSpeaking,setTtsSpeaking,accept,retry,dismiss,addChunk}=useGameStore(roster);
  const [panel,open]=useState<Panel>(null),[text,write]=useState(''),[busy,wait]=useState(false);
  const [hints,showHints]=useState(false),[error,report]=useState('');
  const box=useRef<HTMLTextAreaElement>(null),overlay=useRef<HTMLDivElement>(null);
  const last=p.turns.at(-1)?.reply;
  const check=validate(text,c,game.learnedWords);
  const staged=c.stages.length>0;
- const first=staged&&!p.seen.includes(p.stage);
+ const first=staged&&!warning&&!p.seen.includes(p.stage);
  const place=first?'Phrasebook':panel;
  const mood=last?.emotion_state||'neutral';
  const advice=practiceMode?suggestions(p,c):last?.reply_hints||suggestions(p,c);
@@ -57,6 +57,7 @@ function Session({practiceMode,roster}:{practiceMode:boolean;roster:Character[]}
   }catch(err){report(err instanceof Error?err.message:'Try sending again.')}finally{wait(false)}
  }
  if(!ready)return <div className="loading">心语</div>;
+ if(blocked)return <div role="alert">{blocked} Your save is intact. Reinstall a compatible pack to resume.</div>;
  return <TtsActivity.Provider value={setTtsSpeaking}>
  <header><nav>
  <div className="brand"><span><MessageCircleHeart size={25}/></span>Xinyu <em>心语</em></div>

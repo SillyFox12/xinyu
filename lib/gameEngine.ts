@@ -1,7 +1,7 @@
 import type {ChatTurnResponse} from './chat';
 import {milestones,primers,questIds,type Quest,type Character} from '../data/characters';
 export type Capture={english:string;hanzi:string;pinyin:string;context_note:string;source_sentence_hanzi:string;source_sentence_pinyin:string};
-export type LearnedEntry=Capture & {entry_type?:'chinglish_lock'|'harvested_chunk';image_url?:string;id:string;character_name:string;learned_at:string;mandarin_usage_count:number;exported_to_anki:boolean};
+export type LearnedEntry=Capture & {packId?:string;characterId?:string;entry_type?:'chinglish_lock'|'harvested_chunk';image_url?:string;id:string;character_name:string;learned_at:string;mandarin_usage_count:number;exported_to_anki:boolean};
 export type Word=LearnedEntry;
 export type ChunkDefinition={hanzi:string;pinyin:string;english_meaning:string;usage_note:string};
 export type ChunkSource=Pick<LearnedEntry,'character_name'|'source_sentence_hanzi'|'source_sentence_pinyin'> & {image_url:string};

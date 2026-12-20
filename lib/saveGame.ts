@@ -1,0 +1,161 @@
+import {characters as classic, type Character} from '../data/characters';
+import {emptyProgress, type Progress, type Turn, type Word} from './gameEngine';
+import {classicId, engineVersion} from './packFormat';
+
+const key = 'xinyu.game.v2';
+const legacyKey = 'xinyu.game.v1';
+const defaults = {bgmVolume: 0.35, bgmMuted: false, pinyin: true, highlightChunks: true};
+type Story = Progress & {turns: Turn[]; seen: number[]};
+type Selection = {id: string; stories: Record<string, Story>};
+export type Game = Selection & typeof defaults & {learnedWords: Word[]};
+type Definition = {
+  id: string; version: string; enabled?: boolean; schemaVersion: number; minimumEngineVersion: string;
+  characters: {id: string; name: string}[];
+  score: {minimum: number; maximum: number};
+  stages: {id: string; threshold: number; requiredQuests: string[]}[];
+  quests: string[];
+  variables: Record<string, {type: string; default: boolean | number}>;
+};
+type Pack = Selection & {version: string; variables: Record<string, boolean | number>};
+type SavedPack = Pack & Pick<Definition, 'score' | 'stages'> & {types: Record<string, string>};
+type Save = {preferences: typeof defaults; learnedWords: Word[]; packs: Record<string, SavedPack>};
+
+export function definition(characters: Character[]): Definition {
+  const c = characters[0];
+  return {
+    id: c.packId, version: c.packVersion, schemaVersion: 1, minimumEngineVersion: engineVersion,
+    characters, score: {minimum: 0, maximum: 100}, quests: c.requiredQuests, variables: {},
+    stages: c.stages.map(({threshold}, i) => ({
+      id: ['first','second','third'][i], threshold, requiredQuests: i === 1 ? c.requiredQuests : []
+    }))
+  };
+}
+
+const initial = (): Story => ({...emptyProgress(), turns: [], seen: []});
+export function fresh(characters: Character[]): Game {
+  return {...defaults, learnedWords: [], id: characters[0].id,
+    stories: Object.fromEntries(characters.map(c => [c.id, initial()]))};
+}
+
+function checkStories(pack: Selection) {
+  if (!Object.hasOwn(pack.stories, pack.id)) throw Error('Missing selected story');
+  for (const s of Object.values(pack.stories)) {
+    if (!Array.isArray(s.turns) || !Array.isArray(s.seen) || !Array.isArray(s.gallery) ||
+        !Array.isArray(s.quests) || !Number.isFinite(s.affection) || ![1,2,3].includes(s.stage) ||
+        s.turns.some(t => typeof t.text !== 'string' || !Array.isArray(t.reply.newly_learned_words))) {
+      throw Error('Invalid saved story');
+    }
+  }
+}
+
+function preferences(game: Game) {
+  const {bgmVolume, bgmMuted, pinyin, highlightChunks} = {...defaults, ...game};
+  return {bgmVolume, bgmMuted, pinyin, highlightChunks};
+}
+
+function mismatch(p: Definition, old?: SavedPack) {
+  if (p.schemaVersion !== 1) return 'Unsupported save schema.';
+  const required = p.minimumEngineVersion?.split('.').map(Number);
+  const current = engineVersion.split('.').map(Number);
+  if (!required || required.length !== 3 || required.some(n => !Number.isInteger(n))) return 'Missing engine version.';
+  const i = current.findIndex((n, i) => n !== required[i]);
+  if (i >= 0 && required[i] > current[i]) return 'Upgrade the game engine to ' + p.minimumEngineVersion;
+  if (!Number.isFinite(p.score?.minimum) || !Number.isFinite(p.score?.maximum) ||
+      !p.stages || !p.variables || !p.quests || !p.characters?.length) return 'Missing compatibility information.';
+  for (const stage of p.stages) {
+    const missing = stage.requiredQuests.find(q => !p.quests.includes(q));
+    if (missing) return 'Missing required quest ' + missing;
+  }
+  if (!old) return;
+  if (old.score?.minimum !== p.score.minimum || old.score?.maximum !== p.score.maximum) return 'Incompatible score range.';
+  if (old.stages?.length !== p.stages.length) return 'Incompatible stage count.';
+  for (const [i, stage] of p.stages.entries()) {
+    const before = old.stages[i];
+    if (stage.id !== before.id || stage.threshold !== before.threshold) return 'Incompatible stage progression.';
+    if (stage.requiredQuests.length !== before.requiredQuests.length ||
+        stage.requiredQuests.some(q => !before.requiredQuests.includes(q))) return 'Incompatible quest gates.';
+  }
+  for (const [id, variable] of Object.entries(p.variables)) {
+    if (Object.hasOwn(old.types, id) && variable.type !== old.types[id]) return 'Incompatible variable type for ' + id;
+  }
+}
+
+// Keep the full history on disk. Project only the installed characters, quests and variables into play.
+export function openSave(storage: Storage, definitions: Definition[], resetPackId?: string) {
+  const raw = storage.getItem(key);
+  const save: Save = raw === null ? {preferences: defaults, learnedWords: [], packs: {}} : JSON.parse(raw);
+  if (!save.preferences || !Array.isArray(save.learnedWords) || !save.packs) throw Error('Invalid save');
+  const packs: Record<string, Pack> = {};
+  const blocked: Record<string, string> = {};
+  const installed = definitions.filter(p => p.enabled !== false);
+
+  function migrate(p: Definition, data: string) {
+    const game: Game = JSON.parse(data);
+    checkStories(game);
+    if (raw === null && !Object.keys(save.packs).length) save.preferences = preferences(game);
+    for (const w of game.learnedWords) {
+      const source = p.id === classicId ? classic : p.characters;
+      const characterId = source.find(c => c.name === w.character_name)?.id;
+      if (!save.learnedWords.some(entry => entry.id === w.id))
+        save.learnedWords.push({...w, packId: p.id, characterId});
+    }
+    save.packs[p.id] = {id: game.id, stories: game.stories, version: p.version,
+      score: p.score, stages: p.stages, variables: {}, types: {}};
+  }
+
+  // Never modify the original keys. One atomic write commits the entire migration.
+  if (raw === null) {
+    const legacy = storage.getItem(legacyKey);
+    if (legacy !== null) migrate(installed.find(p => p.id === classicId) ?? definition(classic), legacy);
+  }
+  for (const p of installed) {
+    if (p.id !== classicId && !Object.hasOwn(save.packs, p.id)) {
+      const legacy = storage.getItem(legacyKey + ':' + p.id);
+      if (legacy !== null) migrate(p, legacy);
+    }
+    const old = Object.hasOwn(save.packs, p.id) && resetPackId !== p.id ? save.packs[p.id] : undefined;
+    const problem = mismatch(p, old);
+    if (problem) {
+      blocked[p.id] = problem;
+      continue;
+    }
+    if (old) checkStories(old);
+    const stories = {...old?.stories};
+    const variables = {...old?.variables};
+    const types = {...old?.types};
+    const active = Object.fromEntries(p.characters.map(({id}) => {
+      if (!Object.hasOwn(stories, id)) stories[id] = initial();
+      const story = stories[id];
+      return [id, {...story, quests: story.quests.filter(q => p.quests.includes(q))}];
+    }));
+    const values = Object.fromEntries(Object.entries(p.variables).map(([id, variable]) => {
+      types[id] = variable.type;
+      if (!Object.hasOwn(variables, id)) variables[id] = variable.default;
+      return [id, variables[id]];
+    }));
+    const id = old?.id ?? p.characters[0].id;
+    save.packs[p.id] = {id, version: p.version, stories, variables, types, score: p.score, stages: p.stages};
+    packs[p.id] = {id: Object.hasOwn(active, id) ? id : p.characters[0].id,
+      version: p.version, stories: active, variables: values};
+  }
+  const serialized = JSON.stringify(save);
+  if (serialized !== raw) storage.setItem(key, serialized);
+  return {packs, blocked, preferences: save.preferences, learnedWords: save.learnedWords};
+}
+
+export function saveSession(storage: Storage, p: Definition, game: Game) {
+  const raw = storage.getItem(key);
+  if (!raw) throw Error('Missing save');
+  const save: Save = JSON.parse(raw);
+  const pack = save.packs[p.id];
+  if (!pack || mismatch(p, pack)) throw Error('Incompatible save');
+  pack.id = game.id;
+  for (const [id, story] of Object.entries(game.stories)) {
+    const quests = [...new Set([...pack.stories[id].quests, ...story.quests])];
+    pack.stories[id] = {...story, quests};
+  }
+  save.preferences = preferences(game);
+  save.learnedWords = game.learnedWords;
+  const serialized = JSON.stringify(save);
+  if (serialized !== raw) storage.setItem(key, serialized);
+}

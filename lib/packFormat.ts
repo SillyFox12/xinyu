@@ -1,6 +1,6 @@
 export const classicId = 'official.xinyu-classic';
 export const questIds = ['identity_anchoring','preferences_feelings','time_planning','environment_now','discourse_glue'] as const;
-const engineVersion = '0.2.0';
+export const engineVersion = '0.2.0';
 const text = {type: 'string', pattern: '\\S', description: 'nonblank text'} as const;
 const version = {type: 'string', pattern: '^\\d+\\.\\d+\\.\\d+$', description: 'a version such as 1.0.0'} as const;
 const segment = '[a-z0-9]+(?:-[a-z0-9]+)*';
@@ -177,7 +177,7 @@ export function validatePack(files: Record<string, string>) {
   }
 
   const characters = entries.map(entry => ({
-    ...entry, packId: meta.id, stages: meta.stages ?? [], dialogue: entry.dialogue ?? [],
+    ...entry, packId: meta.id, packVersion: meta.version, stages: meta.stages ?? [], dialogue: entry.dialogue ?? [],
     gallery: (entry.gallery ?? {}) as Record<number, string>, requiredQuests: meta.id === classicId ? [...questIds] : [],
     max_english_words: entry.maxEnglishWords
   }));
