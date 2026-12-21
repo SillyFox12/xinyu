@@ -1,6 +1,7 @@
 {
   "id": "wu",
   "name": "Student Wu",
+  "role": "Graduate student",
   "scene": "Optics lab",
   "personality": "A curious lab partner who likes to compare measurements.",
   "greeting": {"text": "你的结果和我的一样吗？", "pronunciation": "Nǐ de jiéguǒ hé wǒ de yíyàng ma?", "translation": "Did we get the same result?"}
