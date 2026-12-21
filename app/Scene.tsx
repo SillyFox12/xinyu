@@ -4,7 +4,7 @@ import {milestones,questIds,quests,stages,type Character} from '../data/characte
 import {eligibleQuests,type Progress} from '../lib/gameEngine';
 import type {ChatTurnResponse} from '../lib/chat';
 import {sprite} from './Panels';
-export function Scene({c,p,mood,open}:{c:Character;p:Progress;mood:ChatTurnResponse['emotion_state'];open:(s:'Gallery'|'Phrasebook')=>void}){
+export function Scene({c,p,unlocks,mood,open}:{c:Character;unlocks:string[];p:Progress;mood:ChatTurnResponse['emotion_state'];open:(s:'Gallery'|'Phrasebook')=>void}){
  const tasks=useRef<HTMLDetailsElement>(null);
  useEffect(()=>{
   const narrow=matchMedia('(max-width:800px)');
@@ -14,7 +14,7 @@ export function Scene({c,p,mood,open}:{c:Character;p:Progress;mood:ChatTurnRespo
   return ()=>narrow.removeEventListener('change',resize);
  },[]);
  const {name,minimum,maximum}=c.score;
- const objectives=eligibleQuests(c,p.affection,p.quests);
+ const objectives=eligibleQuests(c,p.affection,p.quests,unlocks);
  const goal=p.stage===1?'Complete all five and reach 30 affection.':p.stage===2?'Reach 65 affection for After hours.':'Reach 100 affection to complete your gallery.';
  return <aside>
  <section className="card profile">

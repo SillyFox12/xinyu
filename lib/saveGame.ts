@@ -1,22 +1,24 @@
 import {characters as classic, type Character} from '../data/characters';
-import {emptyProgress, stageFor, type Progress, type Turn, type Word} from './gameEngine';
+import {emptyProgress, reconcile, available, stageFor, type Progress, type Turn, type Word} from './gameEngine';
 import {classicId, engineVersion} from './packFormat';
 
 const key = 'xinyu.game.v2';
 const legacyKey = 'xinyu.game.v1';
 const defaults = {bgmVolume: 0.35, bgmMuted: false, pinyin: true, highlightChunks: true};
-type Story = Progress & {turns: Turn[]; seen: number[]};
+export type Story = Progress & {facts?: Record<string, boolean>; turns: Turn[]; seen: number[]};
 type Selection = {id: string; stories: Record<string, Story>};
-export type Game = Selection & typeof defaults & {learnedWords: Word[]};
+type State = Selection & {variables: Record<string, boolean | number>; unlocks: string[]};
+export type Game = State & typeof defaults & {learnedWords: Word[]};
 type Definition = {
   id: string; version: string; enabled?: boolean; schemaVersion: number; minimumEngineVersion: string;
   characters: {id: string; name: string}[];
+  roster?: Character[];
   score: {minimum: number; maximum: number; initial?: number};
   stages: {id: string; threshold: number; requiredQuests: string[]}[];
   quests: string[];
   variables: Record<string, {type: string; default: boolean | number}>;
 };
-type Pack = Selection & {version: string; variables: Record<string, boolean | number>};
+type Pack = State & {version: string};
 type SavedPack = Pack & Pick<Definition, 'score' | 'stages'> & {types: Record<string, string>};
 type Save = {preferences: typeof defaults; learnedWords: Word[]; packs: Record<string, SavedPack>};
 
@@ -24,7 +26,9 @@ export function definition(characters: Character[]): Definition {
   const c = characters[0];
   return {
     id: c.packId, version: c.packVersion, schemaVersion: 1, minimumEngineVersion: engineVersion,
-    characters, score: c.score, quests: c.requiredQuests, variables: {},
+    characters, roster: characters, score: c.score, quests: c.requiredQuests,
+    variables: Object.fromEntries(c.facts.filter(f => f.scope === 'scenario').map(f =>
+      [f.id, {type: 'boolean', default: f.default} ])),
     stages: c.stages.map(({id,threshold,requiredQuests}) => ({id,threshold,requiredQuests}))
   };
 }
@@ -34,9 +38,26 @@ function initial(p: Pick<Definition,'score'|'stages'>): Story {
   const stage = stageFor(affection, [], p);
   return {...emptyProgress(), affection, stage, turns: [], seen: []};
 }
+function initialize(state: State, roster?: Character[]) {
+  if (!roster) return state;
+  const local = roster[0].facts.filter(f => f.scope === 'character');
+  for (const c of roster) {
+    const story = state.stories[c.id];
+    if (local.length) story.facts = {...Object.fromEntries(local.map(f => [f.id, f.default])), ...story.facts};
+    const rewards = reconcile(c, story, state.variables, state.unlocks);
+    state.unlocks = rewards.unlocks;
+    story.gallery = rewards.gallery;
+  }
+  const playable = roster.filter(c => available(c, state.unlocks, 'character', c.id));
+  if (!playable.some(c => c.id === state.id)) state.id = playable[0]?.id ?? roster[0].id;
+  return state;
+}
+
 export function fresh(characters: Character[]): Game {
-  return {...defaults, learnedWords: [], id: characters[0].id,
-    stories: Object.fromEntries(characters.map(c => [c.id, initial(c)]))};
+  const pack = definition(characters);
+  const variables = Object.fromEntries(Object.entries(pack.variables).map(([id, v]) => [id, v.default]));
+  return {...defaults, learnedWords: [], ...initialize({id: characters[0].id, variables, unlocks: [],
+    stories: Object.fromEntries(characters.map(c => [c.id, initial(c)]))}, characters)};
 }
 
 function checkStories(pack: Selection) {
@@ -102,7 +123,7 @@ export function openSave(storage: Storage, definitions: Definition[], resetPackI
         save.learnedWords.push({...w, packId: p.id, characterId});
     }
     save.packs[p.id] = {id: game.id, stories: game.stories, version: p.version,
-      score: p.score, stages: p.stages, variables: {}, types: {}};
+      score: p.score, stages: p.stages, variables: {}, types: {}, unlocks: []};
   }
 
   // Never modify the original keys. One atomic write commits the entire migration.
@@ -136,9 +157,13 @@ export function openSave(storage: Storage, definitions: Definition[], resetPackI
       return [id, variables[id]];
     }));
     const id = old?.id ?? p.characters[0].id;
-    save.packs[p.id] = {id, version: p.version, stories, variables, types, score: p.score, stages: p.stages};
-    packs[p.id] = {id: Object.hasOwn(active, id) ? id : p.characters[0].id,
-      version: p.version, stories: active, variables: values};
+    const state = initialize({id: Object.hasOwn(active, id) ? id : p.characters[0].id,
+      stories: active, variables: values, unlocks: old?.unlocks ?? []}, p.roster);
+    for (const [key, story] of Object.entries(state.stories)) {
+      stories[key] = {...story, quests: stories[key].quests};
+    }
+    save.packs[p.id] = {id, version: p.version, stories, variables, types, score: p.score, stages: p.stages, unlocks: state.unlocks};
+    packs[p.id] = {...state, version: p.version};
   }
   const serialized = JSON.stringify(save);
   if (serialized !== raw) storage.setItem(key, serialized);
@@ -152,6 +177,8 @@ export function saveSession(storage: Storage, p: Definition, game: Game) {
   const pack = save.packs[p.id];
   if (!pack || mismatch(p, pack)) throw Error('Incompatible save');
   pack.id = game.id;
+  pack.variables = {...pack.variables, ...game.variables};
+  pack.unlocks = game.unlocks;
   for (const [id, story] of Object.entries(game.stories)) {
     const quests = [...new Set([...pack.stories[id].quests, ...story.quests])];
     pack.stories[id] = {...story, quests};

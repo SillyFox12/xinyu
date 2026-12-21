@@ -26,6 +26,14 @@ const stage = {
     lines: {type: 'array', items: line, minItems: 1}
   }
 } as const;
+const flag = {type: 'boolean'} as const;
+const facts = {type: 'array', items: {
+  type: 'object', required: ['id','value'], properties: {id: text, value: flag}
+}} as const;
+const when = {
+  type: 'object', required: [], additionalProperties: false,
+  properties: {minimumScore: points, requiredQuests: ids, facts}
+} as const;
 const manifest = {
   type: 'object',
   required: ['schemaVersion', 'id', 'name', 'version', 'language'],
@@ -34,6 +42,21 @@ const manifest = {
     id: {type: 'string', pattern: '^' + segment + '(?:\\.' + segment + ')*$', description: 'a lowercase pack ID such as school.tea-shop'},
     name: text, version, language: {const: 'zh-CN'},
     minimumEngineVersion: {...version, default: engineVersion},
+    facts: {type: 'array', items: {
+      type: 'object', required: ['id','scope','default'],
+      properties: {id: text, scope: {enum: ['scenario','character']}, default: flag}
+    }},
+    reactions: {type: 'array', items: {
+      type: 'object', required: ['id','on'],
+      properties: {id: text, on: {enum: ['questCompleted','drillCompleted']}, questId: text, when, set: facts, message: text}
+    }},
+    unlocks: {type: 'array', items: {
+      type: 'object', required: ['id','when','message','target'],
+      properties: {id: text, when, message: text, target: {
+        type: 'object', required: ['kind','id'],
+        properties: {kind: {enum: ['quest','character','illustration']}, id: text}
+      }}
+    }},
     score, quests: {type: 'array', items: quest},
     stages: {type: 'array', items: stage, minItems: 1}
   }
@@ -88,8 +111,9 @@ type Diagnostic = {
 };
 
 type ObjectRule = {
+  additionalProperties?: boolean;
   required: readonly string[];
-  properties: Record<string, ObjectRule | {const: string | number} |
+  properties: Record<string, ObjectRule | typeof flag | {enum: readonly string[]} | {const: string | number} |
     {type: 'integer'; minimum: number; maximum: number; default?: number} |
     {type: 'array'; items: ObjectRule | typeof text | typeof points; minItems?: number; maxItems?: number} |
     {type: 'string'; pattern?: string; description?: string; default?: string}>;
@@ -98,6 +122,8 @@ type ObjectRule = {
 type Normalized<T> = T extends {properties: infer P, required: readonly (infer R)[]}
   ? {-readonly [K in keyof P]: Normalized<P[K]> | (K extends R ? never : P[K] extends {default: unknown} ? never : undefined)}
   : T extends {items: infer I} ? Normalized<I>[]
+  : T extends {enum: readonly (infer E)[]} ? E
+  : T extends {type: 'boolean'} ? boolean
   : T extends {type: 'integer'} ? number : T extends {const: infer C} ? C : string;
 
 function check(value: unknown, rule: ObjectRule, file: string, diagnostics: Diagnostic[], path = '') {
@@ -112,7 +138,7 @@ function check(value: unknown, rule: ObjectRule, file: string, diagnostics: Diag
   const field = (key: string) => path ? path + '.' + key : key;
   for (const key of Object.keys(record)) {
     if (Object.hasOwn(rule.properties, key)) continue;
-    diagnostics.push({severity: 'warning', file, field: field(key),
+    diagnostics.push({severity: rule.additionalProperties === false ? 'error' : 'warning', file, field: field(key),
       expected: Object.keys(rule.properties).join(', '), suggestion: 'Remove or rename this unknown field.'});
     delete record[key];
   }
@@ -125,6 +151,10 @@ function check(value: unknown, rule: ObjectRule, file: string, diagnostics: Diag
     if ('properties' in child) check(item, child, file, diagnostics, field(key));
     else if ('const' in child) {
       if (item !== child.const) error(field(key), JSON.stringify(child.const));
+    } else if ('enum' in child) {
+      if (typeof item !== 'string' || !child.enum.includes(item)) error(field(key), child.enum.join(' or '));
+    } else if (child.type === 'boolean') {
+      if (typeof item !== 'boolean') error(field(key), 'a boolean');
     } else if (child.type === 'integer') {
       if (typeof item !== 'number' || !Number.isInteger(item) || item < child.minimum || item > child.maximum)
         error(field(key), 'an integer from ' + child.minimum + ' to ' + child.maximum);
@@ -212,6 +242,29 @@ export function validatePack(files: Record<string, string>) {
   if (!scoring.milestones.every(inRange)) invalid('score.milestones','scores within the range');
   const known = new Set(requiredQuests);
   if (known.size !== requiredQuests.length) invalid('quests','unique quest IDs');
+  const facts = meta.facts ?? [], reactions = meta.reactions ?? [], unlocks = meta.unlocks ?? [];
+  for (const [key, list] of Object.entries({facts, reactions, unlocks})) {
+    if (new Set(list.map(item => item.id)).size !== list.length) invalid(key, 'unique IDs');
+  }
+  const declared = new Set(facts.map(f => f.id));
+  for (const [key, rules] of Object.entries({reactions, unlocks})) {
+    rules.forEach((rule, i) => {
+      const path = key + '.' + i;
+      const condition = rule.when;
+      if (condition?.minimumScore !== undefined && !inRange(condition.minimumScore)) invalid(path+'.when.minimumScore','a score within range');
+      if (condition?.requiredQuests?.some(q => !known.has(q))) invalid(path+'.when.requiredQuests','known quests');
+      if (condition?.facts?.some(f => !declared.has(f.id))) invalid(path+'.when.facts','declared facts');
+      if ('target' in rule) {
+        const {kind, id} = rule.target;
+        const exists = kind === 'quest' ? known.has(id) : kind === 'character' ? entries.some(c => c.id === id)
+          : entries.some(c => c.gallery && Object.hasOwn(c.gallery, id));
+        if (!exists) invalid(path+'.target','an existing ' + kind);
+      } else {
+        if (rule.set?.some(f => !declared.has(f.id))) invalid(path+'.set','declared facts');
+        if (rule.questId && (rule.on !== 'questCompleted' || !known.has(rule.questId))) invalid(path+'.questId','a known quest for questCompleted');
+      }
+    });
+  }
   stages.forEach((s, index) => {
     if (!inRange(s.threshold) || (index && s.threshold <= stages[index-1].threshold))
       invalid('stages.' + index + '.threshold','increasing scores within the range');
@@ -233,7 +286,7 @@ export function validatePack(files: Record<string, string>) {
   if (diagnostics.some(d => d.severity === 'error')) return {pack: null, diagnostics};
 
   const characters = entries.map(entry => ({
-    ...entry, packId: meta.id, packVersion: meta.version, stages, score: scoring, quests, classic, dialogue: entry.dialogue ?? [],
+    ...entry, facts, reactions, unlocks, packId: meta.id, packVersion: meta.version, stages, score: scoring, quests, classic, dialogue: entry.dialogue ?? [],
     gallery: (entry.gallery ?? {}) as Record<number, string>, requiredQuests,
     max_english_words: entry.maxEnglishWords
   }));

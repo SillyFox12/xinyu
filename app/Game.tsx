@@ -4,7 +4,7 @@ import {BookOpen,Images,NotebookPen,ChevronDown,Languages,Highlighter,Lightbulb,
 import {TtsActivity,useGameStore} from '../hooks/useGameStore';
 import {BgmPlayer} from '../components/BgmPlayer';
 import {markExported} from '../lib/ankiExport';
-import {isEnglishLock,validate} from '../lib/gameEngine';
+import {available,isEnglishLock,validate} from '../lib/gameEngine';
 import {practice,suggestions} from '../lib/practice';
 import type {ChatTurnResponse} from '../lib/chat';
 import {Avatar,Briefing,Gallery,Modal,Notebook,Partners} from './Panels';
@@ -73,7 +73,7 @@ export default function Game({practiceMode,packs,errors=[]}:{practiceMode:boolea
  </>;
 }
 function Session({practiceMode,roster,openPacks}:{practiceMode:boolean;roster:Character[];openPacks?:()=>void}){
- const {game,set,ready,story:p,c,warning,blocked,isTtsSpeaking,setTtsSpeaking,accept,retry,dismiss,addChunk}=useGameStore(roster);
+ const {game,set,ready,story:p,c,warning,blocked,isTtsSpeaking,setTtsSpeaking,messages,accept,retry,dismiss,addChunk}=useGameStore(roster);
  const [panel,open]=useState<Panel>(null),[text,write]=useState(''),[busy,wait]=useState(false);
  const [hints,showHints]=useState(false),[error,report]=useState('');
  const box=useRef<HTMLTextAreaElement>(null),overlay=useRef<HTMLDivElement>(null);
@@ -99,7 +99,7 @@ function Session({practiceMode,roster,openPacks}:{practiceMode:boolean;roster:Ch
    else{
     const history=[{role:'assistant',content:c.greeting.text},...p.turns.slice(-7).flatMap(t=>[{role:'user',content:t.text},{role:'assistant',content:t.reply.character_reply_hanzi}])];
     const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({packId:c.packId,id:c.id,text:value,history,quests:p.quests,affection:p.affection,locked:game.learnedWords.filter(isEnglishLock).map(w=>w.english)})});
+     body:JSON.stringify({packId:c.packId,id:c.id,text:value,history,quests:p.quests,unlocks:game.unlocks,affection:p.affection,locked:game.learnedWords.filter(isEnglishLock).map(w=>w.english)})});
     const data=await res.json();
     if(!res.ok)throw Error(data.error||'Try sending again.');
     reply=data;
@@ -125,12 +125,12 @@ function Session({practiceMode,roster,openPacks}:{practiceMode:boolean;roster:Ch
   <Highlighter/><span>Highlight Known Chunks</span>
  </button>
  {staged&&<><button aria-label="Stage Phrasebook" onClick={()=>open('Phrasebook')}><BookOpen/><span>Phrasebook</span></button>
- {c.classic&&<button aria-label="Gallery" onClick={()=>open('Gallery')}><Images/><span>Gallery</span></button>}</>}
+ {(c.classic||Object.keys(c.gallery).length>0)&&<button aria-label="Gallery" onClick={()=>open('Gallery')}><Images/><span>Gallery</span></button>}</>}
  <button aria-label={'Notebook '+game.learnedWords.length} className="notebook" onClick={()=>open('Notebook')}><NotebookPen/><span>Notebook</span><b>{game.learnedWords.length}</b></button>
  </div></nav></header>
  {warning&&<div role="alert">{warning}</div>}
  <main className="grid">
- <Scene c={c} p={p} mood={mood} open={open}/>
+ <Scene c={c} p={p} unlocks={game.unlocks} mood={mood} open={open}/>
  <section className="card chat">
  <Conversation words={game.learnedWords} highlight={game.highlightChunks} addChunk={addChunk} retry={retry} key={c.id} c={c} stage={p.stage} turns={p.turns} practiceMode={practiceMode} pinyin={game.pinyin} busy={busy} hints={hints} notebook={()=>open('Notebook')}/>
  <div className="composer">
@@ -138,6 +138,7 @@ function Session({practiceMode,roster,openPacks}:{practiceMode:boolean;roster:Ch
  {c.classic&&<button onClick={()=>open('Phrasebook')}><Sparkles size={14}/>Phrase bonus +3</button>}</div>
  {hints&&<div className="hints">{advice.map((a,i)=><button key={i} onClick={()=>{write(a.hanzi);showHints(false);report('');box.current?.focus()}}><small>{a.tone}</small><b lang="zh">{a.hanzi}</b>{game.pinyin&&<span>{a.pinyin}</span>}{a.english}</button>)}</div>}
  {check.locked.map(w=><div role="alert" key={w.id} title={lockMessage(w)}><b>{w.english}</b> · {lockMessage(w)}</div>)}
+ {messages.map((message,i)=><div role="status" key={i}>{message}</div>)}
  {error&&<div role="alert">{error}</div>}
  <div className={'editor '+(check.locked.length||check.count>c.max_english_words?'invalid':'')}>
  <div className="field">
@@ -156,7 +157,7 @@ function Session({practiceMode,roster,openPacks}:{practiceMode:boolean;roster:Ch
  </main>
  {place==='Phrasebook'?<Briefing c={c} p={p} first={first} close={close}/>:place&&<Modal title={place} kind={place==='Notebook'?'drawer':'popup'} close={close}>
  {place==='Notebook'?<Notebook characters={roster} words={game.learnedWords} mark={selected=>set(g=>({...g,learnedWords:markExported(g.learnedWords,selected)}))}/>:
- place==='Characters'?<Partners characters={roster} stories={game.stories} id={c.id} change={id=>{set(g=>({...g,id}));write('');report('');showHints(false);close()}}/>:<Gallery c={c} p={p}/>}
+ place==='Characters'?<Partners characters={roster.filter(x=>available(x,game.unlocks,'character',x.id))} stories={game.stories} id={c.id} change={id=>{set(g=>({...g,id}));write('');report('');showHints(false);close()}}/>:<Gallery c={c} p={p}/>}
  </Modal>}
  </TtsActivity.Provider>
 }
