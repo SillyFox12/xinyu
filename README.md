@@ -1,10 +1,10 @@
 # Xinyu 心语
 
-**Practice Mandarin through conversations that build on what you’ve learned.**
+**A moddable language-learning game, starting with Mandarin.**
 
-**[Download Xinyu.html](https://github.com/SillyFox12/xinyu/releases/download/v0.1.0/Xinyu.html)** · [Release notes](https://github.com/SillyFox12/xinyu/releases/tag/v0.1.0)
+[Download Xinyu.html](https://github.com/SillyFox12/xinyu/releases/latest/download/Xinyu.html) · [Play with mods](#quickstart) · [Release notes](https://github.com/SillyFox12/xinyu/releases/latest)
 
-Open the downloaded file in your browser and choose **Start chatting**. Scripted practice works offline without an installation or API key.
+Open **Xinyu.html** in your browser and choose **Start chatting**. Play three scripted conversations offline without an installation or API key. For community packs and Creator Mode, [run the full game](#quickstart).
 
 Forgot how to say coffee? Send **我喜欢喝 coffee。** Lin keeps the conversation going, and Xinyu saves **咖啡** (*kāfēi*) in your notebook. Next time, you’ll need it in Mandarin, even if you switch characters.
 
@@ -23,5 +23,11 @@ npm --prefix xinyu run dev -- -H 127.0.0.1
 ```
 
 Open [Xinyu](http://127.0.0.1:3000). For live AI conversations, [set up your own OpenRouter key](docs/setup.md). Usage may cost money.
+
+## Try a mod
+
+Copy [Physics Department](examples/physics-department) to `mods/physics-department`, restart the server and refresh the page. Choose **Manage packs → Physics Department → Play**. Ask Professor Chen for lab access, finish an experiment and join the research group to meet Student Wu.
+
+Want to write your own story? [Create a character](docs/modding.md) with [two JSON files](examples/starter). Use **Manage packs → Creator Mode** to test quests and unlocks without changing your save.
 
 [Player guide](docs/playing.md) · [Make a mod](docs/modding.md) · [Contribute](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

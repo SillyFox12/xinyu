@@ -1,3 +1,30 @@
+# Xinyu v0.2.0 — The Modding Update
+
+## Build a story in Mandarin
+
+Xinyu now loads character packs from the `mods` folder. Give a character a voice and a greeting, add portraits and music, and write quests that open new conversations. [Start with two JSON files](https://github.com/SillyFox12/xinyu/tree/v0.2.0/examples/starter).
+
+**Creator Mode** lets you jump to a stage, mark a quest complete and try a conversation with a temporary notebook. Exit the preview to return to your save.
+
+## Choose a download
+
+- **Xinyu.html** opens directly in your browser. Practice offline with Lin, Su and Ye. This edition has a fixed cast, scripted replies and no bundled soundtrack. No installation or API key required.
+- **Source code (zip)** includes mod support, Creator Mode and both example packs. Extract the archive and install Node.js 24. In the extracted folder, run `npm install` followed by `npm run dev -- -H 127.0.0.1`. Open [the local game](http://127.0.0.1:3000). [Live AI chat](https://github.com/SillyFox12/xinyu/blob/v0.2.0/docs/setup.md) uses your own OpenRouter key and may incur charges.
+
+## Try the Physics Department
+
+Copy `examples/physics-department` into `mods/`, restart the server and refresh the page. Choose **Manage packs → Physics Department → Play**. Send Professor Chen these three messages one at a time.
+
+1. 我可以进门吗？ — May I come in?
+2. 我做完实验了。 — I finished the experiment.
+3. 我愿意加入研究组。 — I’d like to join the research group.
+
+Open **Switch character** to meet Student Wu.
+
+[Make your first character](https://github.com/SillyFox12/xinyu/blob/v0.2.0/docs/modding.md) · [All changes since v0.1.0](https://github.com/SillyFox12/xinyu/compare/v0.1.0...v0.2.0)
+
+---
+
 # Xinyu v0.1.0 — First Encounters
 
 You know how to say “I like drinking…” in Mandarin, but you’re missing the word for coffee. In Xinyu, you can send **我喜欢喝 coffee。** and keep talking. The game saves **咖啡** (*kāfēi*) in your notebook. Next time, even with a different character, you’ll need to use the Mandarin word.

@@ -25,7 +25,8 @@ Open [the local game](http://127.0.0.1:3000). Leave the API key unset for script
 
 | If you want to change | Start with |
 | --- | --- |
-| Characters, voices and topics | `data/characters.ts` |
+| Your first character pack | [Modding guide](docs/modding.md) and [starter pack](examples/starter) |
+| Classic characters, voices and topics | [Classic character files](content/xinyu-classic/characters) |
 | Scripted conversations | `lib/practice.ts` |
 | AI instructions and response validation | `lib/chat.ts` |
 | Scoring, vocabulary and drills | `lib/gameEngine.ts` |
