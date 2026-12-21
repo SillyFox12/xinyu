@@ -1,6 +1,10 @@
 # Setup and privacy
 
-[Download Xinyu.html](https://github.com/SillyFox12/xinyu/releases/download/v0.1.0/Xinyu.html) and open it in a browser for free scripted practice. The download omits the optional [soundtrack](../MUSIC.md). For a local server, follow the [source quickstart](../README.md#quickstart).
+[Download Xinyu.html](https://github.com/SillyFox12/xinyu/releases/latest/download/Xinyu.html) and open it in a browser for free scripted practice. The download omits the optional [soundtrack](../MUSIC.md). For a local server, follow the [source quickstart](../README.md#quickstart).
+
+## Mods and Creator Mode
+
+Use the local server for [character packs and Creator Mode](modding.md). The standalone download has a fixed cast. Copy a pack into `mods/`, restart the server and refresh the page to find it under **Manage packs**.
 
 ## Standalone practice
 
