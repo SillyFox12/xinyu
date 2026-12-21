@@ -1,5 +1,5 @@
-import type {Dirent} from 'node:fs';
-import {lstat, readdir, readFile} from 'node:fs/promises';
+import type {Dirent, Stats} from 'node:fs';
+import {lstat, open, readdir, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {validatePack} from './packFormat';
 
@@ -12,16 +12,36 @@ type Options = {
   readDirectory?: (path: string) => Promise<Dirent[]>;
 };
 type Character = NonNullable<ReturnType<typeof validatePack>['pack']>['characters'][number];
-type Asset = {bytes: Buffer; contentType: string};
+type Asset = {read: () => Promise<Buffer>; contentType: string};
 type Pack = {folder: string; name: string; characters: Map<string, Character>; assets: Map<string, Asset>};
 type Diagnostic = {folder: string; file: string; severity: 'warning' | 'error'; message: string};
 
 function mediaType(file: string, bytes: Buffer) {
-  if (/\.png$/i.test(file) && bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))
-    && bytes.toString('latin1', 12, 16) === 'IHDR') return 'image/png';
-  if (/\.wav$/i.test(file) && bytes.toString('latin1', 0, 4) === 'RIFF'
-    && bytes.toString('latin1', 8, 12) === 'WAVE') return 'audio/wav';
+  const header = bytes.toString('latin1', 0, 64);
+  const riff = header.startsWith('RIFF');
+  if (/\.png$/i.test(file) && bytes.length >= 33 && header.startsWith('\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR')) return 'image/png';
+  if (/\.jpe?g$/i.test(file) && bytes.length >= 20 && header.startsWith('\xff\xd8\xff')) return 'image/jpeg';
+  if (/\.webp$/i.test(file) && bytes.length >= 30 && riff && /^WEBPVP8[ LX]/.test(header.slice(8))) return 'image/webp';
+  if (/\.wav$/i.test(file) && bytes.length >= 44 && riff && header.startsWith('WAVE', 8)) return 'audio/wav';
+  if (/\.ogg$/i.test(file) && bytes.length >= 36 && header.startsWith('OggS\x00') && /vorbis|OpusHead/.test(header)) return 'audio/ogg';
+  if (/\.mp3$/i.test(file) && bytes.length >= 32 && (/^ID3[\x02-\x04]/.test(header) ||
+    (bytes[0] === 255 && (bytes[1] & 0xe6) === 0xe2))) return 'audio/mpeg';
   throw Error('Invalid or unsupported media type');
+}
+
+async function readMedia(path: string, original: Stats, limit = original.size) {
+  const handle = await open(path, 'r');
+  try {
+    const stat = await handle.stat();
+    if (!stat.isFile() || stat.nlink !== 1 || stat.dev !== original.dev || stat.ino !== original.ino ||
+        stat.size !== original.size || stat.mtimeMs !== original.mtimeMs) throw Error('Media file changed');
+    const bytes = Buffer.alloc(Math.min(limit, stat.size));
+    const {bytesRead} = await handle.read(bytes);
+    if (bytesRead !== bytes.length) throw Error('Incomplete media file');
+    return bytes;
+  } finally {
+    await handle.close();
+  }
 }
 
 export async function loadRegistry(options: Options) {
@@ -50,12 +70,16 @@ export async function loadRegistry(options: Options) {
       total += stat.size;
       if (stat.size > limits.maxFileBytes || total > limits.maxPackBytes) throw Error('Byte limit exceeded');
       if (/\.(md|txt)$/i.test(relative)) return;
-      const bytes = await readFile(path);
-      if (bytes.length !== stat.size) throw Error('File size changed during scan');
       if (/^(manifest\.json|characters\/[^/]+\/character\.json)$/.test(relative)) {
+        const bytes = await readFile(path);
+        if (bytes.length !== stat.size) throw Error('File size changed during scan');
         files[relative] = bytes.toString('utf8');
       } else {
-        assets.set(relative, {bytes, contentType: mediaType(relative, bytes)});
+        // Preserve the bundled artwork snapshot. Inspect only headers for everything else.
+        const cache = official && /\.(png|jpe?g|webp)$/i.test(relative);
+        const header = await readMedia(path, stat, cache ? stat.size : 64);
+        assets.set(relative, {contentType: mediaType(relative, header),
+          read: cache ? async () => header : () => readMedia(path, stat)});
       }
     }
 
@@ -69,14 +93,23 @@ export async function loadRegistry(options: Options) {
       const {manifest: {id}, characters} = result.pack;
       file = 'manifest.json';
       if (!official && (id === 'official' || id.startsWith('official.'))) throw Error('Reserved official namespace');
+      function present(path: string, kind: 'image' | 'audio') {
+        const extension = kind === 'image' ? /\.(png|jpe?g|webp)$/i : /\.(mp3|wav|ogg)$/i;
+        if (/[:\\]/.test(path) || path.split('/').some(part => !part || part === '.' || part === '..') || !extension.test(path))
+          throw Error('Invalid local ' + kind + ' reference: ' + path);
+        if (assets.has(path)) return true;
+        diagnostics.push({folder, file: path, severity: 'warning', message: 'Missing optional ' + kind});
+        return false;
+      }
+      const music = characters[0].music.filter(path => present(path, 'audio'));
       const byId = new Map<string, Character>();
       for (const character of characters) {
         if (byId.has(character.id)) throw Error('Duplicate character ID ' + character.id);
-        if (character.portrait !== 'default' && assets.get(character.portrait)?.contentType !== 'image/png') {
-          throw Error('Invalid local portrait reference for ' + character.id);
-        }
-        for (const image of Object.values(character.gallery)) {
-          if (assets.get(image)?.contentType !== 'image/png') throw Error('Invalid gallery reference for ' + character.id);
+        character.music = music;
+        if (character.portrait !== 'default' && !present(character.portrait, 'image')) character.portrait = 'default';
+        if (character.background && !present(character.background, 'image')) character.background = undefined;
+        for (const [key, image] of Object.entries(character.gallery)) {
+          if (!present(image, 'image')) delete character.gallery[Number(key)];
         }
         byId.set(character.id, character);
       }
@@ -124,7 +157,14 @@ export async function loadRegistry(options: Options) {
     // Never resolve a caller-supplied path on disk, even after a pack changes.
     async readAsset(id: string, path: string) {
       const asset = packs.get(id)?.assets.get(path);
-      return asset ? {...asset, bytes: Uint8Array.from(asset.bytes)} : null;
+      if (!asset) return null;
+      try {
+        const bytes = await asset.read();
+        if (mediaType(path, bytes) !== asset.contentType) return null;
+        return {bytes: Uint8Array.from(bytes), contentType: asset.contentType};
+      } catch {
+        return null;
+      }
     }
   };
 }

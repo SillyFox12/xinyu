@@ -5,10 +5,12 @@ import {Music2,Pause,Play,SkipForward,Volume2,VolumeX} from 'lucide-react';
 import {calculateEffectiveVolume,createShuffledQueue} from '../lib/audioQueue';
 
 type Props={
- volume:number; muted:boolean; speaking:boolean;
+ playlist:string[]; volume:number; muted:boolean; speaking:boolean;
  onVolume:(value:number)=>void; onMute:(value:boolean)=>void;
 };
 
+// Carry a gesture across pack switches, but never start on a fresh page.
+let interacted=false;
 const embedded=(globalThis as {xinyuMusic?:Record<string,string>}).xinyuMusic;
 
 async function discover(signal:AbortSignal):Promise<string[]> {
@@ -21,15 +23,15 @@ async function discover(signal:AbortSignal):Promise<string[]> {
 }
 
 function trackTitle(track:string){
- const name=track.slice(track.lastIndexOf('/')+1);
- const base=decodeURIComponent(name).replace(/\.(mp3|wav|ogg)$/i,'');
+ const path=track.startsWith('/api/')?new URL(track,location.href).searchParams.get('file')??track:decodeURIComponent(track);
+ const base=path.slice(path.lastIndexOf('/')+1).replace(/\.(mp3|wav|ogg)$/i,'');
  const catalog=base.match(/^([^-]+)-(.+)-\d{5,}$/);
  if(!catalog)return base.replace(/[-_]+/g,' ');
  const title=catalog[2].replace(/[-_]+/g,' ').replace(/\b[a-z]/g,letter=>letter.toUpperCase());
  return title+' · '+catalog[1].replace(/_/g,' ');
 }
 
-export function BgmPlayer({volume,muted,speaking,onVolume,onMute}:Props){
+export function BgmPlayer({playlist,volume,muted,speaking,onVolume,onMute}:Props){
  const [queue,setQueue]=useState<string[]>([]);
  const [playing,setPlaying]=useState(false);
  const [expanded,expand]=useState(false);
@@ -42,13 +44,14 @@ export function BgmPlayer({volume,muted,speaking,onVolume,onMute}:Props){
 
  useEffect(()=>{
   const controller=new AbortController();
-  discover(controller.signal).then(tracks=>{
+  const source=playlist.length?Promise.resolve(playlist):discover(controller.signal);
+  source.then(tracks=>{
    if(controller.signal.aborted)return;
    library.current=tracks;
    setQueue(createShuffledQueue(tracks));
   }).catch(()=>{}); // Music is optional when offline.
   return ()=>controller.abort();
- },[]);
+ },[playlist]);
 
  const play=useCallback(()=>{
   intent.current='play';
@@ -64,9 +67,11 @@ export function BgmPlayer({volume,muted,speaking,onVolume,onMute}:Props){
 
  useEffect(()=>{
   const firstGesture=(event:Event)=>{
+   interacted=true;
    if(event.target instanceof Node && player.current?.contains(event.target))return;
    if(!muted && intent.current==='idle')play();
   };
+  if(!muted && intent.current==='idle' && interacted)play();
   window.addEventListener('click',firstGesture,true);
   window.addEventListener('keydown',firstGesture,true);
   return ()=>{
@@ -111,6 +116,10 @@ export function BgmPlayer({volume,muted,speaking,onVolume,onMute}:Props){
   return ()=>audio?.pause();
  },[track,play]);
 
+ function unavailable(url:string){
+  library.current=library.current.filter(track=>track!==url);
+  setQueue(q=>q.filter(track=>track!==url));
+ }
  function next(){
   if(!muted && intent.current==='idle')intent.current='play';
   if(library.current.length===1){
@@ -143,7 +152,7 @@ export function BgmPlayer({volume,muted,speaking,onVolume,onMute}:Props){
  const percent=Math.round(volume*100);
  return <div className="bgm" ref={player} role="group" aria-label="Background music" title={title}>
   {queue.slice(0,2).map((url,index)=><audio key={url} hidden preload="auto" src={embedded?.[url]??url}
-   muted={muted} ref={index===0?current:null} onEnded={index===0?next:undefined}/>)}
+   onError={()=>unavailable(url)} muted={muted} ref={index===0?current:null} onEnded={index===0?next:undefined}/>)}
   <button className="musicMenu" aria-label="Music controls" aria-expanded={expanded} onClick={()=>expand(!expanded)}>
    <Music2 size={17}/>
   </button>

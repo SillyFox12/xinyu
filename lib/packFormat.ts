@@ -57,7 +57,7 @@ const manifest = {
         properties: {kind: {enum: ['quest','character','illustration']}, id: text}
       }}
     }},
-    score, quests: {type: 'array', items: quest},
+    music: ids, score, quests: {type: 'array', items: quest},
     stages: {type: 'array', items: stage, minItems: 1}
   }
 } as const;
@@ -68,7 +68,7 @@ const character = {
     id: {type: 'string', pattern: '^' + segment + '$', description: 'a lowercase character ID such as mei-2'},
     name: text,
     personality: {type: 'string', default: 'Friendly, patient and supportive.'},
-    portrait: {...text, default: 'default'},
+    background: text, portrait: {...text, default: 'default'},
     greeting: line,
     maxEnglishWords: {type: 'integer', minimum: 0, maximum: 500, default: 3},
     level: {...text, default: 'Beginner'},
@@ -286,7 +286,7 @@ export function validatePack(files: Record<string, string>) {
   if (diagnostics.some(d => d.severity === 'error')) return {pack: null, diagnostics};
 
   const characters = entries.map(entry => ({
-    ...entry, facts, reactions, unlocks, packId: meta.id, packVersion: meta.version, stages, score: scoring, quests, classic, dialogue: entry.dialogue ?? [],
+    ...entry, music: meta.music ?? [], facts, reactions, unlocks, packId: meta.id, packVersion: meta.version, stages, score: scoring, quests, classic, dialogue: entry.dialogue ?? [],
     gallery: (entry.gallery ?? {}) as Record<number, string>, requiredQuests,
     max_english_words: entry.maxEnglishWords
   }));

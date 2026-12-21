@@ -1,5 +1,7 @@
 import {execFile} from 'node:child_process';
 import {characters} from '../data/characters';
+import {classicId} from './packFormat';
+import type {loadRegistry} from './packRegistry';
 
 const speechScript = `
 import asyncio, sys, edge_tts
@@ -18,9 +20,10 @@ export function synthesize(text:string,voice:string):Promise<Uint8Array>{
    (err,stdout)=>err||!stdout.length?reject(err||Error('No audio')):resolve(stdout));
  });
 }
-export async function handleSpeech(req:Request,speak=synthesize){
+export async function handleSpeech(req:Request,speak=synthesize,registry?:Awaited<ReturnType<typeof loadRegistry>>){
  const b=await req.json().catch(()=>null);
- const c=characters.find(x=>x.id===b?.id);
+ const packId=b?.packId??classicId;
+ const c=registry?registry.resolve(packId,b?.id):characters.find(x=>x.packId===packId&&x.id===b?.id);
  if(!c||typeof b.text!=='string'||!b.text.trim()||b.text.length>500)return new Response(null,{status:400});
  try{
   const mp3=await speak(b.text,c.voice);

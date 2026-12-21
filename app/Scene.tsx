@@ -18,7 +18,7 @@ export function Scene({c,p,unlocks,mood,open}:{c:Character;unlocks:string[];p:Pr
  const goal=p.stage===1?'Complete all five and reach 30 affection.':p.stage===2?'Reach 65 affection for After hours.':'Reach 100 affection to complete your gallery.';
  return <aside>
  <section className="card profile">
- <div className={'portrait '+mood} style={{backgroundImage:'url("'+sprite(c,(p.stage-1)*25)+'")'}}>
+ <div className={'portrait '+mood} style={{backgroundImage:'url("'+sprite(c,c.classic?(p.stage-1)*25:0)+'")'}}>
  <div className="place"><MapPin size={14}/>{c.scene}</div>
  <div className="mood">{mood==='neutral'?c.hsk:mood}</div>
  <div className="coverText"><h2>{c.name} <small>{c.hanzi}</small></h2>{c.role}</div>

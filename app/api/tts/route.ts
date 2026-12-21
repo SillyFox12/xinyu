@@ -1,2 +1,3 @@
 import {handleSpeech} from '../../../lib/speech';
-export const POST=(request:Request)=>handleSpeech(request);
+import {gameRegistry} from '../../../lib/packRegistry';
+export const POST=async(request:Request)=>handleSpeech(request,undefined,await gameRegistry());

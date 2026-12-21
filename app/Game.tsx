@@ -7,7 +7,7 @@ import {markExported} from '../lib/ankiExport';
 import {available,isEnglishLock,validate} from '../lib/gameEngine';
 import {practice,suggestions} from '../lib/practice';
 import type {ChatTurnResponse} from '../lib/chat';
-import {Avatar,Briefing,Gallery,Modal,Notebook,Partners} from './Panels';
+import {assetPath,Avatar,Briefing,Gallery,Modal,Notebook,Partners} from './Panels';
 import {Scene} from './Scene';
 import {Conversation} from './Conversation';
 
@@ -77,6 +77,7 @@ function Session({practiceMode,roster,openPacks}:{practiceMode:boolean;roster:Ch
  const [panel,open]=useState<Panel>(null),[text,write]=useState(''),[busy,wait]=useState(false);
  const [hints,showHints]=useState(false),[error,report]=useState('');
  const box=useRef<HTMLTextAreaElement>(null),overlay=useRef<HTMLDivElement>(null);
+ const [playlist]=useState(()=>c.music.map(file=>assetPath(c,file)));
  const last=p.turns.at(-1)?.reply;
  const check=validate(text,c,game.learnedWords);
  const staged=c.stages.length>0;
@@ -111,10 +112,11 @@ function Session({practiceMode,roster,openPacks}:{practiceMode:boolean;roster:Ch
  if(blocked)return <div role="alert">{blocked} Your save is intact. Reinstall a compatible pack to resume.
   {openPacks&&<button onClick={openPacks}>Manage packs</button>}</div>;
  return <TtsActivity.Provider value={setTtsSpeaking}>
+ {c.background&&<div aria-hidden style={{position:'fixed',inset:0,zIndex:-1,background:'center / cover no-repeat url("'+assetPath(c,c.background)+'")'}}/>}
  <header><nav>
  <div className="brand"><span><MessageCircleHeart size={25}/></span>Xinyu <em>心语</em></div>
  <button className="switch" aria-label="Switch character" disabled={busy} onClick={()=>open('Characters')}><Avatar c={c}/><span>{c.name}</span><ChevronDown size={16}/></button>
- <BgmPlayer volume={game.bgmVolume} muted={game.bgmMuted} speaking={isTtsSpeaking}
+ <BgmPlayer playlist={playlist} volume={game.bgmVolume} muted={game.bgmMuted} speaking={isTtsSpeaking}
   onVolume={bgmVolume=>set(g=>({...g,bgmVolume}))}
   onMute={bgmMuted=>set(g=>({...g,bgmMuted}))}/>
  <div className="navtools">

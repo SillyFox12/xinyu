@@ -6,19 +6,20 @@ import {selectWords,tsv} from '../lib/ankiExport';
 import {classicId} from '../lib/packFormat';
 import {Sound} from './Sound';
 
-const assetPath=(c:Character,file:string)=>'/api/pack-asset?'+new URLSearchParams({pack:c.packId,file});
+export const assetPath=(c:Character,file:string)=>'/api/pack-asset?'+new URLSearchParams({pack:c.packId,file});
 export const spritePath=(c:Character,m=0)=>c.portrait==='default'?'':c.packId===classicId
- ? '/sprites/'+c.id+'/'+m+'.svg' : assetPath(c,c.gallery[m]??c.portrait);
+ ? '/sprites/'+c.id+'/'+m+'.svg' : assetPath(c,c.portrait);
+const fallback='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 fill=%22%23646186%22/%3E%3Ccircle cx=%2250%22 cy=%2237%22 r=%2220%22 fill=%22white%22/%3E%3Ccircle cx=%2250%22 cy=%22105%22 r=%2243%22 fill=%22white%22/%3E%3C/svg%3E';
 export function sprite(c:Character,m=0){
  const file=c.gallery[m]??c.portrait;
- if(file==='default')return 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 fill=%22%23646186%22/%3E%3Ccircle cx=%2250%22 cy=%2237%22 r=%2220%22 fill=%22white%22/%3E%3Ccircle cx=%2250%22 cy=%22105%22 r=%2243%22 fill=%22white%22/%3E%3C/svg%3E';
+ if(file==='default')return fallback;
  return 'xinyuArt' in globalThis ? artwork(spritePath(c,m))
   : assetPath(c,file);
 }
 function artwork(path:string){
  return (globalThis as {xinyuArt?:Record<string,string>}).xinyuArt?.[path]||path;
 }
-export function Avatar({c}:{c:Character}){return <img className="avatar" src={sprite(c)} alt=""/>}
+export function Avatar({c}:{c:Character}){return <img className="avatar" src={sprite(c)} onError={e=>{if(e.currentTarget.src!==fallback)e.currentTarget.src=fallback}} alt=""/>}
 export function Modal({title,children,close,kind}:{title:string;children:ReactNode;close:()=>void;kind:string}){
  const ref=useRef<HTMLDialogElement>(null);
  useEffect(()=>{
@@ -33,7 +34,7 @@ export function Briefing({c,p,close,first}:{c:Character;p:Progress;close:()=>voi
  const stage=c.stages[p.stage-1];
  const phrases=c.classic?primers[p.stage-1]:stage.hints.map(h=>[h.text,h.pronunciation,h.translation]);
  return <Modal title="Stage Briefing" kind="brief" close={close}>
-  <div className="cover" style={{backgroundImage:'url("'+sprite(c,(p.stage-1)*25)+'")'}}>
+  <div className="cover" style={{backgroundImage:'url("'+sprite(c,c.classic?(p.stage-1)*25:0)+'")'}}>
    <div className="place"><MapPin size={14}/>{c.scene}</div>
    <div className="coverText"><span>{c.hsk}　·　{c.level}</span><h2>{c.name} <small>{c.hanzi}</small></h2>{c.role}</div>
   </div>

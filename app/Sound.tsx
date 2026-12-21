@@ -40,7 +40,7 @@ export function Sound({text,c,slow=false,label=false}:{text:string;c:Character;s
   async function play(){
    try{
     if('xinyuArt' in globalThis)throw Error();
-    const res=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:c.id,text}),signal:abort.signal});
+    const res=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({packId:c.packId,id:c.id,text}),signal:abort.signal});
     if(!res.ok)throw Error();
     const blob=await res.blob();
     if(abort.signal.aborted)return;
