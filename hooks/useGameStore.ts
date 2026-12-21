@@ -1,24 +1,26 @@
 'use client';
 import {createContext,useEffect,useRef,useState} from 'react';
 import type {Character} from '../data/characters';
-import {definition,fresh,openSave,saveSession} from '../lib/saveGame';
+import {definition,fresh,openSave,saveSession,type preferences} from '../lib/saveGame';
 import {applyAction,isDuplicateChunk,type Word} from '../lib/gameEngine';
 import type {ChatTurnResponse} from '../lib/chat';
 
 
+export const OfflinePreview = createContext(false);
 export const TtsActivity = createContext<(speaking:boolean)=>void>(()=>{});
-export function useGameStore(characters:Character[]){
+export function useGameStore(characters:Character[],preview?:ReturnType<typeof preferences>){
  const [pack]=useState(()=>definition(characters));
- const [game,set]=useState(()=>fresh(characters));
+ const [game,set]=useState(()=>({...fresh(characters),...preview}));
  const latest=useRef(game);
  useEffect(()=>{latest.current=game},[game]);
  const [messages,notify]=useState<string[]>([]);
  useEffect(()=>{notify([])},[game.id]);
  const [blocked,block]=useState('');
  const [isTtsSpeaking,setTtsSpeaking]=useState(false);
- const [ready,setReady]=useState(false);
+ const [ready,setReady]=useState(!!preview);
  const [warning,warn]=useState('');
  useEffect(()=>{
+  if(preview)return;
   try{
    const view=openSave(localStorage,[pack]);
    const selected=view.packs[pack.id];
@@ -26,10 +28,10 @@ export function useGameStore(characters:Character[]){
    else set({...view.preferences,learnedWords:view.learnedWords,...selected});
   }catch{warn('Saved data unavailable. Playing in memory only.')}
   setReady(true);
- },[pack]);
+ },[pack,preview]);
  useEffect(()=>{
-  if(ready&&!warning&&!blocked)try{saveSession(localStorage,pack,game)}catch{warn('Storage full or disabled. New turns are only in memory.')}
- },[game,ready,warning,blocked,pack]);
+  if(!preview&&ready&&!warning&&!blocked)try{saveSession(localStorage,pack,game)}catch{warn('Storage full or disabled. New turns are only in memory.')}
+ },[game,ready,warning,blocked,pack,preview]);
  const c=characters.find(x=>x.id===game.id)!;
  const story=game.stories[c.id];
  function commit(action:Parameters<typeof applyAction>[2]){

@@ -111,7 +111,7 @@ export function practiceDefinition(hanzi:string,sentence:string,pinyin:string,en
   return {hanzi,pinyin,english_meaning:english,usage_note:'A complete line from this conversation.'};
 }
 
-export function practice(text:string,c:Character,p:Progress):ChatTurnResponse{
+export function practice(text:string,c:Character,p:Progress,unlocks:string[]=[]):ChatTurnResponse{
  const english=[...new Set(tokens(text))];
  for(const key of english)if(!Object.hasOwn(vocabulary,key))throw Error('Practice mode doesn’t know “'+key+'”. Try coffee, tea, guitar, music or a Chinese hint.');
  const source=text.replace(/[A-Za-z]+/g,s=>vocabulary[s.toLowerCase()][0]).replace(/\s/g,'').replace(/\?/g,'？').replace(/!+/g,'！').replace(/\./g,'。');
@@ -120,7 +120,7 @@ export function practice(text:string,c:Character,p:Progress):ChatTurnResponse{
  const checks=[/叫|名字|哪里人|来自|学生|工作|我在|我是|我学/,/喜欢|想要|想喝|爱|觉得|开心|有点|跳舞/,/周末|一起|几点|时候|明天|有空|每天/,/这里|天气|下雨|窗|漂亮|好看|好热|好冷/,/真的吗|对了|其实|为什么|^那|原来|不过/];
  const completed_micro_quests=c.classic
   ? rush||p.stage!==1?[]:questIds.filter((_,i)=>checks[i].test(source))
-  : eligibleQuests(c,p.affection,p.quests).filter(q=>q.keywords.split('|').some(k=>k&&source.includes(k))).map(q=>q.id);
+  : eligibleQuests(c,p.affection,p.quests,unlocks).filter(q=>q.keywords.split('|').some(k=>k&&source.includes(k))).map(q=>q.id);
  const topic=questIds.findIndex(id=>id===completed_micro_quests[0]);
  const lines=c.stages[p.stage-1]?.lines;
  const scripted=rush?lines?.[7]:p.stage>1&&lines?lines[Math.floor(Math.abs(p.affection)/9)%lines.length]:undefined;

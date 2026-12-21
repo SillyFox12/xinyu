@@ -1,12 +1,13 @@
 import {useContext,useEffect,useState} from 'react';
 import {Volume2,Turtle,Square} from 'lucide-react';
-import {TtsActivity} from '../hooks/useGameStore';
+import {OfflinePreview,TtsActivity} from '../hooks/useGameStore';
 import type {Character} from '../data/characters';
 
 let stop:(()=>void)|undefined;
 
 export function Sound({text,c,slow=false,label=false}:{text:string;c:Character;slow?:boolean;label?:boolean}){
  const [status,set]=useState('');
+ const offline=useContext(OfflinePreview);
  const speaking=useContext(TtsActivity);
  const title=slow?'Slow (0.75x)':'Play Audio (1.0x)';
  useEffect(()=>{
@@ -39,7 +40,7 @@ export function Sound({text,c,slow=false,label=false}:{text:string;c:Character;s
   stop=end;
   async function play(){
    try{
-    if('xinyuArt' in globalThis)throw Error();
+    if(offline||'xinyuArt' in globalThis)throw Error();
     const res=await fetch('/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({packId:c.packId,id:c.id,text}),signal:abort.signal});
     if(!res.ok)throw Error();
     const blob=await res.blob();
@@ -65,7 +66,7 @@ export function Sound({text,c,slow=false,label=false}:{text:string;c:Character;s
   }
   void play();
   return cleanup;
- },[status,text,c,slow,speaking]);
+ },[status,text,c,slow,speaking,offline]);
  const busy=status==='loading';
  const Icon=busy?Square:slow?Turtle:Volume2;
  return <button className={'sound '+status} aria-label={busy?'Stop audio':title} title={status==='failed'?'No Mandarin voice available. Retry.':title}

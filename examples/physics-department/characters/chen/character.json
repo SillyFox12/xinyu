@@ -1,0 +1,11 @@
+{
+  "id": "chen",
+  "name": "Professor Chen",
+  "scene": "Optics lab",
+  "personality": "A physics professor who asks students to explain what they measured in simple Mandarin.",
+  "greeting": {"text": "你来做实验吗？", "pronunciation": "Nǐ lái zuò shíyàn ma?", "translation": "Are you here to run an experiment?"},
+  "dialogue": [
+    {"keywords": "进门", "text": "请进！", "pronunciation": "Qǐng jìn!", "translation": "Come in!"},
+    {"keywords": "实验", "text": "你测了几次？", "pronunciation": "Nǐ cè le jǐ cì?", "translation": "How many measurements did you take?"}
+  ]
+}

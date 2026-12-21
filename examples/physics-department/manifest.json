@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "id": "example.physics-department",
+  "name": "Physics Department",
+  "version": "1.0.0",
+  "language": "zh-CN",
+  "score": {"name": "Reputation", "minimum": 0, "maximum": 200, "initial": 38, "milestones": []},
+  "stages": [
+    {
+      "id": "orientation", "name": "Orientation", "threshold": 0,
+      "guidance": "Ask to enter the lab and describe an experiment.",
+      "hints": [
+        {"text": "我可以进门吗？", "pronunciation": "Wǒ kěyǐ jìnmén ma?", "translation": "May I come in?"},
+        {"text": "我做完实验了。", "pronunciation": "Wǒ zuòwán shíyàn le.", "translation": "I finished the experiment."}
+      ],
+      "lines": [
+        {"text": "你做过什么实验？", "pronunciation": "Nǐ zuòguo shénme shíyàn?", "translation": "What experiments have you done?"}
+      ]
+    },
+    {
+      "id": "research", "name": "Research", "threshold": 50, "requiredQuests": ["entry", "experiment"],
+      "guidance": "Invite the learner to join the optics group and compare measurements.",
+      "hints": [
+        {"text": "我愿意加入研究组。", "pronunciation": "Wǒ yuànyì jiārù yánjiūzǔ.", "translation": "I’d like to join the research group."}
+      ],
+      "lines": [
+        {"text": "我们来比较一下数据吧。", "pronunciation": "Wǒmen lái bǐjiào yíxià shùjù ba.", "translation": "Let’s compare our data."}
+      ]
+    }
+  ],
+  "quests": [
+    {"id": "entry", "name": "Enter the lab", "keywords": "进门|进入实验室", "minimumScore": 0, "requiredQuests": []},
+    {"id": "experiment", "name": "Run the experiment", "keywords": "做完实验|完成实验", "minimumScore": 0, "requiredQuests": []},
+    {"id": "join", "name": "Join the research group", "keywords": "加入|接受", "minimumScore": 0, "requiredQuests": []}
+  ],
+  "facts": [{"id": "lab-access", "scope": "scenario", "default": false}],
+  "reactions": [
+    {"id": "open-lab", "on": "questCompleted", "questId": "entry", "set": [{"id": "lab-access", "value": true}]}
+  ],
+  "unlocks": [
+    {
+      "id": "research-offer", "target": {"kind": "quest", "id": "join"},
+      "when": {"minimumScore": 50, "requiredQuests": ["experiment"], "facts": [{"id": "lab-access", "value": true}]},
+      "message": "Professor Chen invited you to join the research group."
+    },
+    {
+      "id": "lab-partner", "target": {"kind": "character", "id": "wu"},
+      "when": {"requiredQuests": ["join"]},
+      "message": "Switch characters to compare results with Wu."
+    }
+  ]
+}

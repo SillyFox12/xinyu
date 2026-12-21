@@ -5,7 +5,7 @@ import {classicId, engineVersion} from './packFormat';
 const key = 'xinyu.game.v2';
 const legacyKey = 'xinyu.game.v1';
 const defaults = {bgmVolume: 0.35, bgmMuted: false, pinyin: true, highlightChunks: true};
-export type Story = Progress & {facts?: Record<string, boolean>; turns: Turn[]; seen: number[]};
+export type Story = Progress & {facts: Record<string, boolean>; turns: Turn[]; seen: number[]};
 type Selection = {id: string; stories: Record<string, Story>};
 type State = Selection & {variables: Record<string, boolean | number>; unlocks: string[]};
 export type Game = State & typeof defaults & {learnedWords: Word[]};
@@ -36,14 +36,14 @@ export function definition(characters: Character[]): Definition {
 function initial(p: Pick<Definition,'score'|'stages'>): Story {
   const affection = p.score.initial ?? p.score.minimum;
   const stage = stageFor(affection, [], p);
-  return {...emptyProgress(), affection, stage, turns: [], seen: []};
+  return {...emptyProgress(), affection, stage, turns: [], seen: [], facts: {}};
 }
 function initialize(state: State, roster?: Character[]) {
   if (!roster) return state;
   const local = roster[0].facts.filter(f => f.scope === 'character');
   for (const c of roster) {
     const story = state.stories[c.id];
-    if (local.length) story.facts = {...Object.fromEntries(local.map(f => [f.id, f.default])), ...story.facts};
+    story.facts = {...Object.fromEntries(local.map(f => [f.id, f.default])), ...story.facts};
     const rewards = reconcile(c, story, state.variables, state.unlocks);
     state.unlocks = rewards.unlocks;
     story.gallery = rewards.gallery;
@@ -71,7 +71,7 @@ function checkStories(pack: Selection) {
   }
 }
 
-function preferences(game: Game) {
+export function preferences(game: Game) {
   const {bgmVolume, bgmMuted, pinyin, highlightChunks} = {...defaults, ...game};
   return {bgmVolume, bgmMuted, pinyin, highlightChunks};
 }

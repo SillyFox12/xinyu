@@ -1,7 +1,8 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {BookOpen,Images,NotebookPen,ChevronDown,Languages,Highlighter,Lightbulb,Send,MessageCircleHeart,Sparkles,LoaderCircle,Layers} from 'lucide-react';
-import {TtsActivity,useGameStore} from '../hooks/useGameStore';
+import {preferences} from '../lib/saveGame';
+import {OfflinePreview,TtsActivity,useGameStore} from '../hooks/useGameStore';
 import {BgmPlayer} from '../components/BgmPlayer';
 import {markExported} from '../lib/ankiExport';
 import {available,isEnglishLock,validate} from '../lib/gameEngine';
@@ -11,7 +12,7 @@ import {assetPath,Avatar,Briefing,Gallery,Modal,Notebook,Partners} from './Panel
 import {Scene} from './Scene';
 import {Conversation} from './Conversation';
 
-import {characters,type Character} from '../data/characters';
+import {characters,quests,questIds,type Character} from '../data/characters';
 import {classicId} from '../lib/packFormat';
 import type {loadRegistry} from '../lib/packRegistry';
 
@@ -22,6 +23,7 @@ type Choices={selected:string;disabled:string[]};
 const packKey='xinyu.packs.v1';
 export default function Game({practiceMode,packs,errors=[]}:{practiceMode:boolean}&Partial<Catalog>){
  const [choices,setChoices]=useState<Choices>();
+ const [preview,previewAt]=useState(0);
  const [managing,manage]=useState(false);
  const [warning,warn]=useState(false);
  useEffect(()=>{
@@ -46,11 +48,13 @@ export default function Game({practiceMode,packs,errors=[]}:{practiceMode:boolea
  const openPacks=()=>manage(true);
  return <>
   {warning&&<div role="alert">Pack preferences are available in memory only.</div>}
-  {current?<Session key={current.manifest.id} roster={current.characters} practiceMode={practiceMode} openPacks={openPacks}/>:
+  {current?<Session key={current.manifest.id} roster={current.characters} practiceMode={practiceMode} openPacks={openPacks}
+   creator={preview?{id:preview,errors,reset:()=>previewAt(preview+1),exit:()=>previewAt(0)}:undefined}/>:
    <div className="empty"><p>No playable packs. Enable a pack or add a folder to mods and restart Xinyu.</p>
     <button className="primary" onClick={openPacks}>Manage packs</button></div>}
   {managing&&<Modal title="Content packs" kind="popup" close={()=>manage(false)}>
    <div className="eyebrow">Xinyu</div><h2>Content packs</h2>
+   {current&&<button className="primary" onClick={()=>{manage(false);previewAt(1)}}>Creator Mode</button>}
    <p>Add a folder to mods and restart Xinyu to discover new packs.</p>
    {packs.map(({manifest:{id,name}})=>{
     const off=choices.disabled.includes(id);
@@ -72,8 +76,56 @@ export default function Game({practiceMode,packs,errors=[]}:{practiceMode:boolea
   </Modal>}
  </>;
 }
-function Session({practiceMode,roster,openPacks}:{practiceMode:boolean;roster:Character[];openPacks?:()=>void}){
- const {game,set,ready,story:p,c,warning,blocked,isTtsSpeaking,setTtsSpeaking,messages,accept,retry,dismiss,addChunk}=useGameStore(roster);
+type Creator={id:number;errors:Catalog['errors'];reset:()=>void;exit:()=>void};
+type Store=ReturnType<typeof useGameStore>;
+type SessionProps={practiceMode:boolean;roster:Character[];openPacks?:()=>void;creator?:Creator};
+
+function Session({creator,...props}:SessionProps){
+ const player=useGameStore(props.roster);
+ if(creator)return <Preview key={creator.id} creator={creator} roster={props.roster} player={player}/>;
+ return <Chat {...props} store={player}/>;
+}
+
+function Preview({roster,creator,player}:{roster:Character[];creator:Creator;player:Store}){
+ const store=useGameStore(roster,preferences(player.game));
+ return <OfflinePreview.Provider value={true}>
+  <Chat roster={roster} practiceMode creator={creator} store={store}/>
+ </OfflinePreview.Provider>;
+}
+
+function CreatorTools({creator,store}:{creator:Creator;store:Store}){
+ const {game,set,story,c}=store;
+ const objectives=c.classic?questIds.map((id,i)=>({id,name:quests[i]})):c.quests;
+ function update(change:Partial<typeof story>){
+  set({...game,stories:{...game.stories,[c.id]:{...story,...change}}});
+ }
+ return <section className="creator card" aria-label="Creator tools">
+  <div><b>Creator Mode · Offline</b>
+   {c.stages.length>0&&<label>Stage <select value={story.stage} onChange={e=>update({stage:Number(e.target.value)})}>
+    {c.stages.map((s,i)=><option key={s.id} value={i+1}>{s.name}</option>)}
+   </select></label>}
+   <button onClick={creator.reset}>Reset preview</button><button onClick={creator.exit}>Exit Creator Mode</button>
+  </div>
+  {objectives.length>0&&<div role="group" aria-label="Quests"><b>Quests</b>
+   {objectives.map(({id,name})=><label key={id}><input type="checkbox" checked={story.quests.includes(id)}
+    onChange={e=>update({quests:e.target.checked?[...story.quests,id]:story.quests.filter(q=>q!==id)})}/> {name}</label>)}
+  </div>}
+  <div role="group" aria-label="Facts"><b>Facts</b>
+   {c.facts.map(f=><span key={f.id}>{f.id} = {String(f.scope==='scenario'?game.variables[f.id]:story.facts[f.id])}</span>)}
+   {!c.facts.length&&'None'}
+  </div>
+  <div role="group" aria-label="Unlocks"><b>Unlocks</b>
+   {c.unlocks.map(u=><span key={u.id}>{u.id} = {game.unlocks.includes(u.id)?'Unlocked':'Locked'}</span>)}
+   {!c.unlocks.length&&'None'}
+  </div>
+  <div role="group" aria-label="Diagnostics"><b>Diagnostics</b>
+   {creator.errors.length?creator.errors.map((e,i)=><span key={i}>{e.folder} / {e.file} · {e.message}</span>):'No pack errors'}
+  </div>
+ </section>;
+}
+
+function Chat({practiceMode,roster,openPacks,creator,store}:SessionProps & {store:Store}){
+ const {game,set,ready,story:p,c,warning,blocked,isTtsSpeaking,setTtsSpeaking,messages,accept,retry,dismiss,addChunk}=store;
  const [panel,open]=useState<Panel>(null),[text,write]=useState(''),[busy,wait]=useState(false);
  const [hints,showHints]=useState(false),[error,report]=useState('');
  const box=useRef<HTMLTextAreaElement>(null),overlay=useRef<HTMLDivElement>(null);
@@ -81,7 +133,7 @@ function Session({practiceMode,roster,openPacks}:{practiceMode:boolean;roster:Ch
  const last=p.turns.at(-1)?.reply;
  const check=validate(text,c,game.learnedWords);
  const staged=c.stages.length>0;
- const first=staged&&!warning&&!p.seen.includes(p.stage);
+ const first=!creator&&staged&&!warning&&!p.seen.includes(p.stage);
  const place=first?'Phrasebook':panel;
  const mood=last?.emotion_state||'neutral';
  const advice=practiceMode?suggestions(p,c):last?.reply_hints||suggestions(p,c);
@@ -96,7 +148,7 @@ function Session({practiceMode,roster,openPacks}:{practiceMode:boolean;roster:Ch
   wait(true);report('');showHints(false);
   try{
    let reply:ChatTurnResponse;
-   if(practiceMode)reply=practice(value,c,p);
+   if(practiceMode)reply=practice(value,c,p,game.unlocks);
    else{
     const history=[{role:'assistant',content:c.greeting.text},...p.turns.slice(-7).flatMap(t=>[{role:'user',content:t.text},{role:'assistant',content:t.reply.character_reply_hanzi}])];
     const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -131,6 +183,7 @@ function Session({practiceMode,roster,openPacks}:{practiceMode:boolean;roster:Ch
  <button aria-label={'Notebook '+game.learnedWords.length} className="notebook" onClick={()=>open('Notebook')}><NotebookPen/><span>Notebook</span><b>{game.learnedWords.length}</b></button>
  </div></nav></header>
  {warning&&<div role="alert">{warning}</div>}
+ {creator&&<CreatorTools creator={creator} store={store}/>}
  <main className="grid">
  <Scene c={c} p={p} unlocks={game.unlocks} mood={mood} open={open}/>
  <section className="card chat">

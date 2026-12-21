@@ -1,0 +1,10 @@
+{
+  "id": "mei",
+  "name": "Mei",
+  "personality": "A friendly tea seller who asks beginners one short question at a time.",
+  "greeting": {
+    "text": "你想喝什么茶？",
+    "pronunciation": "Nǐ xiǎng hē shénme chá?",
+    "translation": "What kind of tea would you like?"
+  }
+}

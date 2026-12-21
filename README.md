@@ -24,4 +24,4 @@ npm --prefix xinyu run dev -- -H 127.0.0.1
 
 Open [Xinyu](http://127.0.0.1:3000). For live AI conversations, [set up your own OpenRouter key](docs/setup.md). Usage may cost money.
 
-[Player guide](docs/playing.md) · [Contribute](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+[Player guide](docs/playing.md) · [Make a mod](docs/modding.md) · [Contribute](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

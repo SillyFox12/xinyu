@@ -1,4 +1,5 @@
-import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {OfflinePreview} from '../hooks/useGameStore';
+import {useContext,useEffect,useRef,useState,type ReactNode} from 'react';
 import {ArrowRight,Check,ChevronRight,Download,Heart,LockKeyhole,Search,Sparkles,X,MapPin} from 'lucide-react';
 import {milestones,primers,type Character,type Id} from '../data/characters';
 import {mastered,isEnglishLock,type Progress,type Word} from '../lib/gameEngine';
@@ -76,7 +77,7 @@ export function Notebook({characters,words,mark}:{characters:Character[];words:W
  const visible=words.filter(w=>clean([w.english,w.hanzi,w.pinyin,w.source_sentence_hanzi,w.character_name].join(' ')).includes(clean(query.trim()))).reverse();
  const speaker=(w:Word)=>characters.find(c=>w.characterId
   ? c.packId===w.packId&&c.id===w.characterId : c.name===w.character_name)??characters[0];
- const standalone='xinyuArt' in globalThis;
+ const standalone=useContext(OfflinePreview)||'xinyuArt' in globalThis;
  async function save(textOnly:boolean){
   wait(true);note('');
   try{
