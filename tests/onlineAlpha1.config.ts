@@ -12,7 +12,8 @@ if (preview && (new URL(preview).protocol !== 'https:' ||
 
 export default defineConfig({
   testDir: '.',
-  testMatch: preview ? ['onlineAlpha1.pw.ts'] : ['onlineAlpha1.pw.ts','release.spec.ts'],
+  testMatch: ['onlineAlpha1.pw.ts','audioRegression.spec.ts',...(preview ? [] : ['release.spec.ts'])],
+  metadata: {hostedPractice:true},
   outputDir: '../test-results/online-alpha1',
   workers: 1,
   timeout: 45000,

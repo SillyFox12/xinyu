@@ -11,14 +11,16 @@ export function Sound({text,c,slow=false,label=false}:{text:string;c:Character;s
  const speaking=useContext(TtsActivity);
  const title=slow?'Slow (0.75x)':'Play Audio (1.0x)';
  useEffect(()=>{
-  if(status!=='loading')return;
+  if(status!=='audio-loading')return;
   const abort=new AbortController();
+  let speechTimer:number|undefined;
   let audio:HTMLAudioElement|undefined,url='',utter:SpeechSynthesisUtterance|undefined;
   const rate=slow?.75:1;
 
   function cleanup(){
    if(abort.signal.aborted)return;
    abort.abort();
+   window.clearTimeout(speechTimer);
    if(stop===end){
     stop=undefined;
     speaking(false);
@@ -61,14 +63,15 @@ export function Sound({text,c,slow=false,label=false}:{text:string;c:Character;s
     utter.onstart=start;
     utter.onend=end;
     utter.onerror=fail;
+    speechTimer=window.setTimeout(fail,Math.max(30_000,text.length*500/rate));
     window.speechSynthesis.speak(utter);
    }
   }
   void play();
   return cleanup;
  },[status,text,c,slow,speaking,offline]);
- const busy=status==='loading';
+ const busy=status==='audio-loading';
  const Icon=busy?Square:slow?Turtle:Volume2;
  return <button className={'sound '+status} aria-label={busy?'Stop audio':title} title={status==='failed'?'No Mandarin voice available. Retry.':title}
- onClick={()=>busy?stop?.():set('loading')}><Icon size={17}/>{status==='failed'?'Retry':label?(slow?'0.75×':'1.0×'):null}</button>
+ onClick={()=>busy?stop?.():set('audio-loading')}><Icon size={17}/>{status==='failed'?'Retry':label?(slow?'0.75×':'1.0×'):null}</button>
 }
