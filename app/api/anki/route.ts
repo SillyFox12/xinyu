@@ -4,6 +4,7 @@ import {characters} from '../../../data/characters';
 import {formatCard,sceneMedia} from '../../../lib/ankiExport';
 import {validCapture} from '../../../lib/chat';
 import {synthesize} from '../../../lib/speech';
+import {selfHosted} from '../../../lib/hostedPractice';
 import {isEnglishLock,prepareChunkSelection,type Word} from '../../../lib/gameEngine';
 
 function validEntry(w:Word){
@@ -13,7 +14,7 @@ function validEntry(w:Word){
  try { sceneMedia(w); return true } catch { return false }
 }
 
-export async function POST(request:Request){
+export const POST=selfHosted(async request=>{
  const words:Word[]=await request.json().catch(()=>null);
  if(!Array.isArray(words)||!words.length||!words.every(validEntry))return new Response(null,{status:400});
  try{
@@ -43,4 +44,4 @@ export async function POST(request:Request){
    }
    return new Response(new Uint8Array(await deck.save()),{headers:{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="Xinyu.apkg"'}});
  }catch{return Response.json({error:'Audio deck unavailable. You can still download TSV.'},{status:502})}
-}
+});

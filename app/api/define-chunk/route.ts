@@ -1,6 +1,7 @@
 import {prepareChunkSelection,type ChunkDefinition} from '../../../lib/gameEngine';
+import {selfHosted} from '../../../lib/hostedPractice';
 
-export async function POST(request:Request) {
+export const POST=selfHosted(async request=>{
  const input=await request.json().catch(()=>null);
  const sentence=input?.full_sentence_hanzi;
  const chunk=typeof input?.chunk_hanzi==='string' ? prepareChunkSelection(input.chunk_hanzi) : null;
@@ -31,4 +32,4 @@ export async function POST(request:Request) {
  } catch {
   return Response.json({error:'Could not define this phrase. Please try again.'},{status:502});
  }
-}
+});

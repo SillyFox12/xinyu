@@ -1,13 +1,15 @@
 import type {Dirent, Stats} from 'node:fs';
 import {lstat, open, readdir, readFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {validatePack} from './packFormat';
+import {classicId, validatePack} from './packFormat';
+import {hostedPractice} from './hostedPractice';
 
 // Alpha.2 limits per pack, including JSON documents and text files.
 const defaults = {maxFiles: 256, maxFileBytes: 16 * 1024 ** 2, maxPackBytes: 64 * 1024 ** 2};
 type Options = {
   officialRoot: string;
   communityRoot: string;
+  hosted?: boolean;
   limits?: Partial<typeof defaults>;
   readDirectory?: (path: string) => Promise<Dirent[]>;
 };
@@ -51,7 +53,7 @@ export async function loadRegistry(options: Options) {
   const packs = new Map<string, Pack>();
   const conflicts = new Set<string>();
 
-  async function loadFolder(root: string, folder: string, official: boolean) {
+  async function loadFolder(root: string, folder: string, official: boolean, approvedId?: string) {
     const files: Record<string, string> = {};
     const assets = new Map<string, Asset>();
     let count = 0, total = 0, file = '';
@@ -91,6 +93,7 @@ export async function loadRegistry(options: Options) {
       }
       if (!result.pack) return;
       const {manifest: {id}, characters} = result.pack;
+      if (approvedId && (id !== approvedId || result.pack.manifest.version !== '1.0.0')) return;
       file = 'manifest.json';
       if (!official && (id === 'official' || id.startsWith('official.'))) throw Error('Reserved official namespace');
       function present(path: string, kind: 'image' | 'audio') {
@@ -127,7 +130,10 @@ export async function loadRegistry(options: Options) {
     }
   }
 
-  for (const root of [options.officialRoot, options.communityRoot]) {
+  if (options.hosted) {
+    await loadFolder(options.officialRoot, 'xinyu-classic', true, classicId);
+    await loadFolder(options.communityRoot, 'physics-department', false, 'example.physics-department');
+  } else for (const root of [options.officialRoot, options.communityRoot]) {
     const entries = await list(root).catch(error => {
       if (error.code === 'ENOENT') return [];
       throw error;
@@ -173,6 +179,7 @@ let startup: ReturnType<typeof loadRegistry> | undefined;
 export function gameRegistry() {
   return startup ??= loadRegistry({
     officialRoot: join(process.cwd(), 'content'),
-    communityRoot: join(process.cwd(), 'mods')
+    communityRoot: join(process.cwd(), hostedPractice ? 'examples' : 'mods'),
+    hosted: hostedPractice
   });
 }

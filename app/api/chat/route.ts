@@ -1,3 +1,4 @@
 import {handleChat} from '../../../lib/chat';
 import {gameRegistry} from '../../../lib/packRegistry';
-export const POST=async(request:Request)=>handleChat(request,undefined,fetch,await gameRegistry());
+import {selfHosted} from '../../../lib/hostedPractice';
+export const POST=selfHosted(async request=>handleChat(request,undefined,fetch,await gameRegistry()));

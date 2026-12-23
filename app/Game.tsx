@@ -21,7 +21,7 @@ type Panel='Notebook'|'Gallery'|'Phrasebook'|'Characters'|null;
 type Catalog=Awaited<ReturnType<typeof loadRegistry>>['catalog'];
 type Choices={selected:string;disabled:string[]};
 const packKey='xinyu.packs.v1';
-export default function Game({practiceMode,packs,errors=[]}:{practiceMode:boolean}&Partial<Catalog>){
+export default function Game({practiceMode,hosted=false,packs,errors=[]}:{practiceMode:boolean;hosted?:boolean}&Partial<Catalog>){
  const [choices,setChoices]=useState<Choices>();
  const [preview,previewAt]=useState(0);
  const [managing,manage]=useState(false);
@@ -46,7 +46,7 @@ export default function Game({practiceMode,packs,errors=[]}:{practiceMode:boolea
   try{localStorage.setItem(packKey,JSON.stringify(next))}catch{warn(true)}
  }
  const openPacks=()=>manage(true);
- return <>
+ return <OfflinePreview.Provider value={hosted}>
   {warning&&<div role="alert">Pack preferences are available in memory only.</div>}
   {current?<Session key={current.manifest.id} roster={current.characters} practiceMode={practiceMode} openPacks={openPacks}
    creator={preview?{id:preview,errors,reset:()=>previewAt(preview+1),exit:()=>previewAt(0)}:undefined}/>:
@@ -54,8 +54,8 @@ export default function Game({practiceMode,packs,errors=[]}:{practiceMode:boolea
     <button className="primary" onClick={openPacks}>Manage packs</button></div>}
   {managing&&<Modal title="Content packs" kind="popup" close={()=>manage(false)}>
    <div className="eyebrow">Xinyu</div><h2>Content packs</h2>
-   {current&&<button className="primary" onClick={()=>{manage(false);previewAt(1)}}>Creator Mode</button>}
-   <p>Add a folder to mods and restart Xinyu to discover new packs.</p>
+   {!hosted&&current&&<button className="primary" onClick={()=>{manage(false);previewAt(1)}}>Creator Mode</button>}
+   {!hosted&&<p>Add a folder to mods and restart Xinyu to discover new packs.</p>}
    {packs.map(({manifest:{id,name}})=>{
     const off=choices.disabled.includes(id);
     const playing=current?.manifest.id===id;
@@ -74,7 +74,7 @@ export default function Game({practiceMode,packs,errors=[]}:{practiceMode:boolea
     </div>
    </div>)}
   </Modal>}
- </>;
+ </OfflinePreview.Provider>;
 }
 type Creator={id:number;errors:Catalog['errors'];reset:()=>void;exit:()=>void};
 type Store=ReturnType<typeof useGameStore>;
