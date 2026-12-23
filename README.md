@@ -2,7 +2,7 @@
 
 **A moddable language-learning game, starting with Mandarin.**
 
-[Download Xinyu.html](https://github.com/SillyFox12/xinyu/releases/latest/download/Xinyu.html) · [Play with mods](#quickstart) · [Release notes](https://github.com/SillyFox12/xinyu/releases/latest)
+[Download Xinyu.html](https://github.com/SillyFox12/xinyu/releases/latest/download/Xinyu.html) · [Play with mods](#quickstart) · [Release notes](https://github.com/SillyFox12/xinyu/releases/latest) · [Play online](https://playxinyu.netlify.app/)
 
 Open **Xinyu.html** in your browser and choose **Start chatting**. Play three scripted conversations offline without an installation or API key. For community packs and Creator Mode, [run the full game](#quickstart).
 
