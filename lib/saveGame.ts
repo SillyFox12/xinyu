@@ -3,6 +3,7 @@ import {emptyProgress, reconcile, available, stageFor, type Progress, type Turn,
 import {classicId, engineVersion} from './packFormat';
 
 const key = 'xinyu.game.v2';
+export {key as gameKey};
 const legacyKey = 'xinyu.game.v1';
 const defaults = {bgmVolume: 0.35, bgmMuted: false, pinyin: true, highlightChunks: true};
 export type Story = Progress & {facts: Record<string, boolean>; turns: Turn[]; seen: number[]};
@@ -20,7 +21,7 @@ type Definition = {
 };
 type Pack = State & {version: string};
 type SavedPack = Pack & Pick<Definition, 'score' | 'stages'> & {types: Record<string, string>};
-type Save = {preferences: typeof defaults; learnedWords: Word[]; packs: Record<string, SavedPack>};
+export type Save = {preferences: typeof defaults; learnedWords: Word[]; packs: Record<string, SavedPack>};
 
 export function definition(characters: Character[]): Definition {
   const c = characters[0];
@@ -60,7 +61,7 @@ export function fresh(characters: Character[]): Game {
     stories: Object.fromEntries(characters.map(c => [c.id, initial(c)]))}, characters)};
 }
 
-function checkStories(pack: Selection) {
+export function checkStories(pack: Selection) {
   if (!Object.hasOwn(pack.stories, pack.id)) throw Error('Missing selected story');
   for (const s of Object.values(pack.stories)) {
     if (!Array.isArray(s.turns) || !Array.isArray(s.seen) || !Array.isArray(s.gallery) ||
@@ -76,7 +77,7 @@ export function preferences(game: Game) {
   return {bgmVolume, bgmMuted, pinyin, highlightChunks};
 }
 
-function mismatch(p: Definition, old?: SavedPack) {
+export function mismatch(p: Definition, old?: SavedPack) {
   if (p.schemaVersion !== 1) return 'Unsupported save schema.';
   const required = p.minimumEngineVersion?.split('.').map(Number);
   const current = engineVersion.split('.').map(Number);
@@ -101,6 +102,11 @@ function mismatch(p: Definition, old?: SavedPack) {
   for (const [id, variable] of Object.entries(p.variables)) {
     if (Object.hasOwn(old.types, id) && variable.type !== old.types[id]) return 'Incompatible variable type for ' + id;
   }
+}
+
+export function writeVerified(storage: Storage, name: string, value: string) {
+  storage.setItem(name, value);
+  if (storage.getItem(name) !== value) throw Error('Storage discarded the write');
 }
 
 // Keep the full history on disk. Project only the installed characters, quests and variables into play.
@@ -166,7 +172,7 @@ export function openSave(storage: Storage, definitions: Definition[], resetPackI
     packs[p.id] = {...state, version: p.version};
   }
   const serialized = JSON.stringify(save);
-  if (serialized !== raw) storage.setItem(key, serialized);
+  if (serialized !== raw) writeVerified(storage, key, serialized);
   return {packs, blocked, preferences: save.preferences, learnedWords: save.learnedWords};
 }
 
@@ -186,5 +192,5 @@ export function saveSession(storage: Storage, p: Definition, game: Game) {
   save.preferences = preferences(game);
   save.learnedWords = game.learnedWords;
   const serialized = JSON.stringify(save);
-  if (serialized !== raw) storage.setItem(key, serialized);
+  if (serialized !== raw) writeVerified(storage, key, serialized);
 }

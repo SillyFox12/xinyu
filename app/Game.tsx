@@ -1,7 +1,9 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
-import {BookOpen,Images,NotebookPen,ChevronDown,Languages,Highlighter,Lightbulb,Send,MessageCircleHeart,Sparkles,LoaderCircle,Layers} from 'lucide-react';
-import {preferences} from '../lib/saveGame';
+import {BookOpen,Images,NotebookPen,ChevronDown,Languages,Highlighter,Lightbulb,Send,MessageCircleHeart,Sparkles,LoaderCircle,Layers,Settings} from 'lucide-react';
+import {definition,preferences,writeVerified} from '../lib/saveGame';
+import {guestSession,packKey} from '../lib/guest';
+import {GuestSettings} from './GuestSettings';
 import {OfflinePreview,TtsActivity,useGameStore} from '../hooks/useGameStore';
 import {BgmPlayer} from '../components/BgmPlayer';
 import {markExported} from '../lib/ankiExport';
@@ -20,12 +22,26 @@ type Panel='Notebook'|'Gallery'|'Phrasebook'|'Characters'|null;
 
 type Catalog=Awaited<ReturnType<typeof loadRegistry>>['catalog'];
 type Choices={selected:string;disabled:string[]};
-const packKey='xinyu.packs.v1';
-export default function Game({practiceMode,hosted=false,packs,errors=[]}:{practiceMode:boolean;hosted?:boolean}&Partial<Catalog>){
+type GameProps={practiceMode:boolean;hosted?:boolean}&Partial<Catalog>;
+export default function Game(props:GameProps){
+ const [revision,restart]=useState(0);
+ const [settings,show]=useState(false);
+ return <>
+  <Player key={revision} {...props} openSettings={()=>show(true)}/>
+  {settings&&<Modal title="Guest settings" kind="popup" close={()=>show(false)}>
+   <GuestSettings packs={props.packs?.map(p=>definition(p.characters))??[definition(characters)]}
+    reload={()=>{show(false);restart(r=>r+1)}}/>
+  </Modal>}
+ </>;
+}
+function Player({practiceMode,hosted=false,packs,errors=[],openSettings}:GameProps & {openSettings:()=>void}){
  const [choices,setChoices]=useState<Choices>();
  const [preview,previewAt]=useState(0);
  const [managing,manage]=useState(false);
  const [warning,warn]=useState(false);
+ useEffect(()=>{
+  if(hosted)try{guestSession(localStorage,Date.now())}catch{ /* Guest play also works in memory. */ }
+ },[hosted]);
  useEffect(()=>{
   try{
    const saved=JSON.parse(localStorage.getItem(packKey)??'null');
@@ -36,22 +52,22 @@ export default function Game({practiceMode,hosted=false,packs,errors=[]}:{practi
   }catch{ /* The session reports unavailable storage. */ }
   setChoices({selected:classicId,disabled:[]});
  },[]);
- if(!packs)return <Session roster={characters} practiceMode={practiceMode}/>;
+ if(!packs)return <Session roster={characters} practiceMode={practiceMode} openSettings={openSettings}/>;
  if(!choices)return <div className="loading">心语</div>;
  const active=packs.filter(p=>!choices.disabled.includes(p.manifest.id));
  const current=active.find(p=>p.manifest.id===choices.selected)??active.find(p=>p.manifest.id===classicId)??active[0];
  function choose(selected:string,disabled:string[]){
   const next={selected,disabled};
   setChoices(next);
-  try{localStorage.setItem(packKey,JSON.stringify(next))}catch{warn(true)}
+  try{writeVerified(localStorage,packKey,JSON.stringify(next))}catch{warn(true)}
  }
  const openPacks=()=>manage(true);
  return <OfflinePreview.Provider value={hosted}>
   {warning&&<div role="alert">Pack preferences are available in memory only.</div>}
-  {current?<Session key={current.manifest.id} roster={current.characters} practiceMode={practiceMode} openPacks={openPacks}
+  {current?<Session key={current.manifest.id} roster={current.characters} practiceMode={practiceMode} openPacks={openPacks} openSettings={openSettings}
    creator={preview?{id:preview,errors,reset:()=>previewAt(preview+1),exit:()=>previewAt(0)}:undefined}/>:
    <div className="empty"><p>No playable packs. Enable a pack or add a folder to mods and restart Xinyu.</p>
-    <button className="primary" onClick={openPacks}>Manage packs</button></div>}
+    <button className="primary" onClick={openPacks}>Manage packs</button><button onClick={openSettings}>Guest settings</button></div>}
   {managing&&<Modal title="Content packs" kind="popup" close={()=>manage(false)}>
    <div className="eyebrow">Xinyu</div><h2>Content packs</h2>
    {!hosted&&current&&<button className="primary" onClick={()=>{manage(false);previewAt(1)}}>Creator Mode</button>}
@@ -78,7 +94,7 @@ export default function Game({practiceMode,hosted=false,packs,errors=[]}:{practi
 }
 type Creator={id:number;errors:Catalog['errors'];reset:()=>void;exit:()=>void};
 type Store=ReturnType<typeof useGameStore>;
-type SessionProps={practiceMode:boolean;roster:Character[];openPacks?:()=>void;creator?:Creator};
+type SessionProps={practiceMode:boolean;roster:Character[];openPacks?:()=>void;openSettings?:()=>void;creator?:Creator};
 
 function Session({creator,...props}:SessionProps){
  const player=useGameStore(props.roster);
@@ -124,7 +140,7 @@ function CreatorTools({creator,store}:{creator:Creator;store:Store}){
  </section>;
 }
 
-function Chat({practiceMode,roster,openPacks,creator,store}:SessionProps & {store:Store}){
+function Chat({practiceMode,roster,openPacks,openSettings,creator,store}:SessionProps & {store:Store}){
  const {game,set,ready,story:p,c,warning,blocked,isTtsSpeaking,setTtsSpeaking,messages,accept,retry,dismiss,addChunk}=store;
  const [panel,open]=useState<Panel>(null),[text,write]=useState(''),[busy,wait]=useState(false);
  const [hints,showHints]=useState(false),[error,report]=useState('');
@@ -162,7 +178,8 @@ function Chat({practiceMode,roster,openPacks,creator,store}:SessionProps & {stor
  }
  if(!ready)return <div className="loading">心语</div>;
  if(blocked)return <div role="alert">{blocked} Your save is intact. Reinstall a compatible pack to resume.
-  {openPacks&&<button onClick={openPacks}>Manage packs</button>}</div>;
+  {openPacks&&<button onClick={openPacks}>Manage packs</button>}
+  {openSettings&&<button onClick={openSettings}>Guest settings</button>}</div>;
  return <TtsActivity.Provider value={setTtsSpeaking}>
  {c.background&&<div aria-hidden style={{position:'fixed',inset:0,zIndex:-1,background:'center / cover no-repeat url("'+assetPath(c,c.background)+'")'}}/>}
  <header><nav>
@@ -172,6 +189,7 @@ function Chat({practiceMode,roster,openPacks,creator,store}:SessionProps & {stor
   onVolume={bgmVolume=>set(g=>({...g,bgmVolume}))}
   onMute={bgmMuted=>set(g=>({...g,bgmMuted}))}/>
  <div className="navtools">
+ {openSettings&&<button aria-label="Guest settings" title="Guest settings" disabled={busy} onClick={openSettings}><Settings/></button>}
  {openPacks&&<button aria-label="Manage packs" title="Manage packs" disabled={busy} onClick={openPacks}><Layers/></button>}
  <button className="pinyin" aria-label="Pinyin" role="switch" aria-checked={game.pinyin} onClick={()=>set(g=>({...g,pinyin:!g.pinyin}))}><Languages/><span>Pinyin</span><i/></button>
  <button className="chunkSwitch" role="switch" aria-label="Highlight Known Chunks" aria-checked={game.highlightChunks}

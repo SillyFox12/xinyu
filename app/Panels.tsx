@@ -65,7 +65,7 @@ export function Gallery({c,p}:{c:Character;p:Progress}){
  {p.gallery.includes(m)?<img src={sprite(c,m)} alt=""/>:<span><LockKeyhole size={26}/>{m} affection</span>}
  {['Rose garden','Blue hour','Wisteria','Starry night'][i]}</button>)}</div>}</>
 }
-function download(blob:Blob,name:string){
+export function download(blob:Blob,name:string){
  const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),30000);

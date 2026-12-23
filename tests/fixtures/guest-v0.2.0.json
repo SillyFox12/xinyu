@@ -1,0 +1,578 @@
+{
+  "preferences": {
+    "bgmVolume": 0.42,
+    "bgmMuted": true,
+    "pinyin": false,
+    "highlightChunks": false
+  },
+  "learnedWords": [
+    {
+      "english": "coffee",
+      "hanzi": "咖啡",
+      "pinyin": "kāfēi",
+      "context_note": "Use 一杯 for a cup of coffee.",
+      "source_sentence_hanzi": "我喜欢喝咖啡。",
+      "source_sentence_pinyin": "Wǒ xǐhuān hē kāfēi.",
+      "packId": "official.xinyu-classic",
+      "characterId": "lin",
+      "entry_type": "chinglish_lock",
+      "id": "coffee",
+      "character_name": "Lin Xiaoyu",
+      "learned_at": "2026-12-20T12:00:00Z",
+      "mandarin_usage_count": 3,
+      "exported_to_anki": true
+    },
+    {
+      "english": "tea",
+      "hanzi": "茶",
+      "pinyin": "chá",
+      "context_note": "Try 喝茶 for drinking tea.",
+      "source_sentence_hanzi": "我想喝茶。",
+      "source_sentence_pinyin": "Wǒ xiǎng hē chá.",
+      "packId": "example.physics-department",
+      "characterId": "wu",
+      "entry_type": "chinglish_lock",
+      "id": "tea",
+      "character_name": "Student Wu",
+      "learned_at": "2026-12-20T12:00:00Z",
+      "mandarin_usage_count": 0,
+      "exported_to_anki": false
+    }
+  ],
+  "packs": {
+    "official.xinyu-classic": {
+      "id": "su",
+      "version": "1.0.0",
+      "stories": {
+        "lin": {
+          "affection": 27,
+          "stage": 1,
+          "quests": [
+            "preferences_feelings"
+          ],
+          "gallery": [
+            25
+          ],
+          "turns": [
+            {
+              "actionId": "test-1",
+              "text": "我喜欢喝coffee。",
+              "reply": {
+                "character_reply_hanzi": "好的！你想吃点儿蛋糕吗？",
+                "character_reply_pinyin": "Hǎo de! Nǐ xiǎng chī diǎnr dàngāo ma?",
+                "english_translation": "Sure! Would you like some cake?",
+                "completed_micro_quests": [
+                  "preferences_feelings"
+                ],
+                "grammar_correction": {
+                  "has_error": false,
+                  "user_original": "我喜欢喝coffee。",
+                  "corrected_hanzi": "",
+                  "corrected_pinyin": "",
+                  "error_type": "none",
+                  "short_explanation": ""
+                },
+                "emotion_state": "happy",
+                "affection_delta": 6,
+                "reply_hints": [
+                  {
+                    "hanzi": "你叫什么名字？",
+                    "pinyin": "Nǐ jiào shénme míngzi?",
+                    "english": "What’s your name?",
+                    "tone": "Sweet"
+                  },
+                  {
+                    "hanzi": "周末有空吗？",
+                    "pinyin": "Zhōumò yǒu kòng ma?",
+                    "english": "Are you free this weekend?",
+                    "tone": "Playful"
+                  },
+                  {
+                    "hanzi": "这里真漂亮！",
+                    "pinyin": "Zhèlǐ zhēn piàoliang!",
+                    "english": "It’s beautiful here!",
+                    "tone": "Bold"
+                  }
+                ],
+                "newly_learned_words": [
+                  {
+                    "english": "coffee",
+                    "hanzi": "咖啡",
+                    "pinyin": "kāfēi",
+                    "context_note": "Use 一杯 for a cup of coffee.",
+                    "source_sentence_hanzi": "我喜欢喝咖啡。",
+                    "source_sentence_pinyin": "Wǒ xǐhuān hē kāfēi."
+                  }
+                ]
+              },
+              "gain": 9,
+              "bonus": 3
+            },
+            {
+              "actionId": "test-2",
+              "text": "我喜欢喝咖啡很",
+              "reply": {
+                "character_reply_hanzi": "好的！你想吃点儿蛋糕吗？",
+                "character_reply_pinyin": "Hǎo de! Nǐ xiǎng chī diǎnr dàngāo ma?",
+                "english_translation": "Sure! Would you like some cake?",
+                "completed_micro_quests": [
+                  "preferences_feelings"
+                ],
+                "grammar_correction": {
+                  "corrected_hanzi": "我很喜欢喝咖啡",
+                  "corrected_pinyin": "Wǒ hěn xǐhuān hē kāfēi.",
+                  "error_type": "word_order",
+                  "short_explanation": "Place 很 before 喜欢 to express how much you like something.",
+                  "has_error": true,
+                  "user_original": "我喜欢喝咖啡很"
+                },
+                "emotion_state": "happy",
+                "affection_delta": 6,
+                "reply_hints": [
+                  {
+                    "hanzi": "你叫什么名字？",
+                    "pinyin": "Nǐ jiào shénme míngzi?",
+                    "english": "What’s your name?",
+                    "tone": "Sweet"
+                  },
+                  {
+                    "hanzi": "周末有空吗？",
+                    "pinyin": "Zhōumò yǒu kòng ma?",
+                    "english": "Are you free this weekend?",
+                    "tone": "Playful"
+                  },
+                  {
+                    "hanzi": "这里真漂亮！",
+                    "pinyin": "Zhèlǐ zhēn piàoliang!",
+                    "english": "It’s beautiful here!",
+                    "tone": "Bold"
+                  }
+                ],
+                "newly_learned_words": []
+              },
+              "gain": 9,
+              "bonus": 3,
+              "practiced": true,
+              "drillId": "test-drill"
+            },
+            {
+              "actionId": "test-3",
+              "text": "我想喝咖啡。",
+              "reply": {
+                "character_reply_hanzi": "好的！你想吃点儿蛋糕吗？",
+                "character_reply_pinyin": "Hǎo de! Nǐ xiǎng chī diǎnr dàngāo ma?",
+                "english_translation": "Sure! Would you like some cake?",
+                "completed_micro_quests": [
+                  "preferences_feelings"
+                ],
+                "grammar_correction": {
+                  "has_error": false,
+                  "user_original": "我想喝咖啡。",
+                  "corrected_hanzi": "",
+                  "corrected_pinyin": "",
+                  "error_type": "none",
+                  "short_explanation": ""
+                },
+                "emotion_state": "happy",
+                "affection_delta": 6,
+                "reply_hints": [
+                  {
+                    "hanzi": "你叫什么名字？",
+                    "pinyin": "Nǐ jiào shénme míngzi?",
+                    "english": "What’s your name?",
+                    "tone": "Sweet"
+                  },
+                  {
+                    "hanzi": "周末有空吗？",
+                    "pinyin": "Zhōumò yǒu kòng ma?",
+                    "english": "Are you free this weekend?",
+                    "tone": "Playful"
+                  },
+                  {
+                    "hanzi": "这里真漂亮！",
+                    "pinyin": "Zhèlǐ zhēn piàoliang!",
+                    "english": "It’s beautiful here!",
+                    "tone": "Bold"
+                  }
+                ],
+                "newly_learned_words": []
+              },
+              "gain": 6,
+              "bonus": 0
+            },
+            {
+              "actionId": "test-4",
+              "text": "咖啡很好喝。",
+              "reply": {
+                "character_reply_hanzi": "好的！你想吃点儿蛋糕吗？",
+                "character_reply_pinyin": "Hǎo de! Nǐ xiǎng chī diǎnr dàngāo ma?",
+                "english_translation": "Sure! Would you like some cake?",
+                "completed_micro_quests": [],
+                "grammar_correction": {
+                  "has_error": false,
+                  "user_original": "咖啡很好喝。",
+                  "corrected_hanzi": "",
+                  "corrected_pinyin": "",
+                  "error_type": "none",
+                  "short_explanation": ""
+                },
+                "emotion_state": "happy",
+                "affection_delta": 2,
+                "reply_hints": [
+                  {
+                    "hanzi": "你叫什么名字？",
+                    "pinyin": "Nǐ jiào shénme míngzi?",
+                    "english": "What’s your name?",
+                    "tone": "Sweet"
+                  },
+                  {
+                    "hanzi": "周末有空吗？",
+                    "pinyin": "Zhōumò yǒu kòng ma?",
+                    "english": "Are you free this weekend?",
+                    "tone": "Playful"
+                  },
+                  {
+                    "hanzi": "这里真漂亮！",
+                    "pinyin": "Zhèlǐ zhēn piàoliang!",
+                    "english": "It’s beautiful here!",
+                    "tone": "Bold"
+                  }
+                ],
+                "newly_learned_words": []
+              },
+              "gain": 2,
+              "bonus": 0
+            }
+          ],
+          "seen": [],
+          "facts": {}
+        },
+        "su": {
+          "affection": 9,
+          "stage": 1,
+          "quests": [
+            "preferences_feelings"
+          ],
+          "gallery": [],
+          "turns": [
+            {
+              "actionId": "test-5",
+              "text": "我喜欢跳舞。",
+              "reply": {
+                "character_reply_hanzi": "太好了！你每天都练习吗？",
+                "character_reply_pinyin": "Tài hǎo le! Nǐ měitiān dōu liànxí ma?",
+                "english_translation": "Great! Do you practice every day?",
+                "completed_micro_quests": [
+                  "preferences_feelings"
+                ],
+                "grammar_correction": {
+                  "has_error": false,
+                  "user_original": "我喜欢跳舞。",
+                  "corrected_hanzi": "",
+                  "corrected_pinyin": "",
+                  "error_type": "none",
+                  "short_explanation": ""
+                },
+                "emotion_state": "teasing",
+                "affection_delta": 6,
+                "reply_hints": [
+                  {
+                    "hanzi": "你叫什么名字？",
+                    "pinyin": "Nǐ jiào shénme míngzi?",
+                    "english": "What’s your name?",
+                    "tone": "Sweet"
+                  },
+                  {
+                    "hanzi": "周末有空吗？",
+                    "pinyin": "Zhōumò yǒu kòng ma?",
+                    "english": "Are you free this weekend?",
+                    "tone": "Playful"
+                  },
+                  {
+                    "hanzi": "这里真漂亮！",
+                    "pinyin": "Zhèlǐ zhēn piàoliang!",
+                    "english": "It’s beautiful here!",
+                    "tone": "Bold"
+                  }
+                ],
+                "newly_learned_words": []
+              },
+              "gain": 9,
+              "bonus": 3
+            }
+          ],
+          "seen": [],
+          "facts": {}
+        },
+        "ye": {
+          "affection": 0,
+          "stage": 1,
+          "quests": [],
+          "gallery": [],
+          "turns": [],
+          "seen": [],
+          "facts": {}
+        }
+      },
+      "variables": {},
+      "types": {},
+      "score": {
+        "name": "Affection",
+        "minimum": 0,
+        "maximum": 100,
+        "initial": 0,
+        "milestones": [
+          25,
+          50,
+          75,
+          100
+        ]
+      },
+      "stages": [
+        {
+          "id": "first",
+          "threshold": 0,
+          "requiredQuests": []
+        },
+        {
+          "id": "second",
+          "threshold": 30,
+          "requiredQuests": [
+            "identity_anchoring",
+            "preferences_feelings",
+            "time_planning",
+            "environment_now",
+            "discourse_glue"
+          ]
+        },
+        {
+          "id": "third",
+          "threshold": 65,
+          "requiredQuests": []
+        }
+      ],
+      "unlocks": []
+    },
+    "example.physics-department": {
+      "id": "wu",
+      "version": "1.0.0",
+      "stories": {
+        "chen": {
+          "affection": 56,
+          "stage": 2,
+          "quests": [
+            "entry",
+            "experiment",
+            "join"
+          ],
+          "gallery": [],
+          "turns": [
+            {
+              "actionId": "test-6",
+              "text": "我可以进门吗？",
+              "reply": {
+                "character_reply_hanzi": "请进！",
+                "character_reply_pinyin": "Qǐng jìn!",
+                "english_translation": "Come in!",
+                "completed_micro_quests": [
+                  "entry"
+                ],
+                "grammar_correction": {
+                  "has_error": false,
+                  "user_original": "我可以进门吗？",
+                  "corrected_hanzi": "",
+                  "corrected_pinyin": "",
+                  "error_type": "none",
+                  "short_explanation": ""
+                },
+                "emotion_state": "happy",
+                "affection_delta": 6,
+                "reply_hints": [
+                  {
+                    "hanzi": "我可以进门吗？",
+                    "pinyin": "Wǒ kěyǐ jìnmén ma?",
+                    "english": "May I come in?",
+                    "tone": "Sweet"
+                  },
+                  {
+                    "hanzi": "我做完实验了。",
+                    "pinyin": "Wǒ zuòwán shíyàn le.",
+                    "english": "I finished the experiment.",
+                    "tone": "Playful"
+                  }
+                ],
+                "newly_learned_words": []
+              },
+              "gain": 6,
+              "bonus": 0
+            },
+            {
+              "actionId": "test-7",
+              "text": "我做完实验了。",
+              "reply": {
+                "character_reply_hanzi": "你测了几次？",
+                "character_reply_pinyin": "Nǐ cè le jǐ cì?",
+                "english_translation": "How many measurements did you take?",
+                "completed_micro_quests": [
+                  "experiment"
+                ],
+                "grammar_correction": {
+                  "has_error": false,
+                  "user_original": "我做完实验了。",
+                  "corrected_hanzi": "",
+                  "corrected_pinyin": "",
+                  "error_type": "none",
+                  "short_explanation": ""
+                },
+                "emotion_state": "happy",
+                "affection_delta": 6,
+                "reply_hints": [
+                  {
+                    "hanzi": "我可以进门吗？",
+                    "pinyin": "Wǒ kěyǐ jìnmén ma?",
+                    "english": "May I come in?",
+                    "tone": "Sweet"
+                  },
+                  {
+                    "hanzi": "我做完实验了。",
+                    "pinyin": "Wǒ zuòwán shíyàn le.",
+                    "english": "I finished the experiment.",
+                    "tone": "Playful"
+                  }
+                ],
+                "newly_learned_words": []
+              },
+              "gain": 6,
+              "bonus": 0
+            },
+            {
+              "actionId": "test-8",
+              "text": "我愿意加入研究组。",
+              "reply": {
+                "character_reply_hanzi": "我们来比较一下数据吧。",
+                "character_reply_pinyin": "Wǒmen lái bǐjiào yíxià shùjù ba.",
+                "english_translation": "Let’s compare our data.",
+                "completed_micro_quests": [
+                  "join"
+                ],
+                "grammar_correction": {
+                  "has_error": false,
+                  "user_original": "我愿意加入研究组。",
+                  "corrected_hanzi": "",
+                  "corrected_pinyin": "",
+                  "error_type": "none",
+                  "short_explanation": ""
+                },
+                "emotion_state": "happy",
+                "affection_delta": 6,
+                "reply_hints": [
+                  {
+                    "hanzi": "我愿意加入研究组。",
+                    "pinyin": "Wǒ yuànyì jiārù yánjiūzǔ.",
+                    "english": "I’d like to join the research group.",
+                    "tone": "Sweet"
+                  }
+                ],
+                "newly_learned_words": []
+              },
+              "gain": 6,
+              "bonus": 0
+            }
+          ],
+          "seen": [],
+          "facts": {}
+        },
+        "wu": {
+          "affection": 40,
+          "stage": 1,
+          "quests": [],
+          "gallery": [],
+          "turns": [
+            {
+              "actionId": "test-9",
+              "text": "我想喝tea。",
+              "reply": {
+                "character_reply_hanzi": "嗯，你能再说一点吗？",
+                "character_reply_pinyin": "Ǹg, nǐ néng zài shuō yìdiǎn ma?",
+                "english_translation": "Could you tell me a little more?",
+                "completed_micro_quests": [],
+                "grammar_correction": {
+                  "has_error": false,
+                  "user_original": "我想喝tea。",
+                  "corrected_hanzi": "",
+                  "corrected_pinyin": "",
+                  "error_type": "none",
+                  "short_explanation": ""
+                },
+                "emotion_state": "happy",
+                "affection_delta": 2,
+                "reply_hints": [
+                  {
+                    "hanzi": "我可以进门吗？",
+                    "pinyin": "Wǒ kěyǐ jìnmén ma?",
+                    "english": "May I come in?",
+                    "tone": "Sweet"
+                  },
+                  {
+                    "hanzi": "我做完实验了。",
+                    "pinyin": "Wǒ zuòwán shíyàn le.",
+                    "english": "I finished the experiment.",
+                    "tone": "Playful"
+                  }
+                ],
+                "newly_learned_words": [
+                  {
+                    "english": "tea",
+                    "hanzi": "茶",
+                    "pinyin": "chá",
+                    "context_note": "Try 喝茶 for drinking tea.",
+                    "source_sentence_hanzi": "我想喝茶。",
+                    "source_sentence_pinyin": "Wǒ xiǎng hē chá."
+                  }
+                ]
+              },
+              "gain": 2,
+              "bonus": 0
+            }
+          ],
+          "seen": [
+            1
+          ],
+          "facts": {}
+        }
+      },
+      "variables": {
+        "lab-access": true
+      },
+      "types": {
+        "lab-access": "boolean"
+      },
+      "score": {
+        "name": "Reputation",
+        "minimum": 0,
+        "maximum": 200,
+        "initial": 38,
+        "milestones": []
+      },
+      "stages": [
+        {
+          "id": "orientation",
+          "threshold": 0,
+          "requiredQuests": []
+        },
+        {
+          "id": "research",
+          "threshold": 50,
+          "requiredQuests": [
+            "entry",
+            "experiment"
+          ]
+        }
+      ],
+      "unlocks": [
+        "research-offer",
+        "lab-partner"
+      ]
+    }
+  }
+}
