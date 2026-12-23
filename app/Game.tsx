@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState} from 'react';
+import {useContext,useEffect,useRef,useState} from 'react';
 import {BookOpen,Images,NotebookPen,ChevronDown,Languages,Highlighter,Lightbulb,Send,MessageCircleHeart,Sparkles,LoaderCircle,Layers,Settings} from 'lucide-react';
 import {definition,preferences,writeVerified} from '../lib/saveGame';
 import {guestSession,packKey} from '../lib/guest';
@@ -140,7 +140,21 @@ function CreatorTools({creator,store}:{creator:Creator;store:Store}){
  </section>;
 }
 
-function Chat({practiceMode,roster,openPacks,openSettings,creator,store}:SessionProps & {store:Store}){
+function Chat({practiceMode:local,roster,openPacks,openSettings,creator,store}:SessionProps & {store:Store}){
+ const hosted=useContext(OfflinePreview)&&!creator;
+ const [provider,setProvider]=useState(''),[remaining,setRemaining]=useState(0);
+ const [consent,ask]=useState(false),[ai,setAI]=useState(false);
+ const practiceMode=hosted?!ai:local;
+ useEffect(()=>{
+  if(!hosted)return;
+  const controller=new AbortController();
+  fetch('/api/ai/status',{signal:controller.signal,cache:'no-store'}).then(r=>r.json()).then(s=>{
+   if(s.available&&typeof s.provider==='string'&&Number.isSafeInteger(s.remaining)){
+    setProvider(s.provider);setRemaining(s.remaining);
+   }
+  }).catch(()=>{ /* Practice remains available offline. */ });
+  return ()=>controller.abort();
+ },[hosted]);
  const {game,set,ready,story:p,c,warning,blocked,isTtsSpeaking,setTtsSpeaking,messages,accept,retry,dismiss,addChunk}=store;
  const [panel,open]=useState<Panel>(null),[text,write]=useState(''),[busy,wait]=useState(false);
  const [hints,showHints]=useState(false),[error,report]=useState('');
@@ -155,6 +169,16 @@ function Chat({practiceMode,roster,openPacks,openSettings,creator,store}:Session
  const advice=practiceMode?suggestions(p,c):last?.reply_hints||suggestions(p,c);
  useEffect(()=>{if(!busy&&ready&&!place&&matchMedia('(min-width:801px)').matches)box.current?.focus()},[busy,ready,place]);
  function close(){if(first)dismiss();open(null)}
+ async function startAI(){
+  ask(false);wait(true);report('');
+  try{
+   const res=await fetch('/api/ai/start',{method:'POST'});
+   const data=await res.json();
+   if(!res.ok||!Number.isSafeInteger(data.remaining)||data.remaining<1)throw Error();
+   setRemaining(data.remaining);setAI(true);
+  }catch{report('AI service unavailable. Continue in Practice or try again.')}
+  finally{wait(false)}
+ }
  function lockMessage(word:typeof check.locked[number]){
   return 'Locked! You already learned this word. Use: '+word.hanzi+' ('+word.pinyin+')';
  }
@@ -167,14 +191,23 @@ function Chat({practiceMode,roster,openPacks,openSettings,creator,store}:Session
    if(practiceMode)reply=practice(value,c,p,game.unlocks);
    else{
     const history=[{role:'assistant',content:c.greeting.text},...p.turns.slice(-7).flatMap(t=>[{role:'user',content:t.text},{role:'assistant',content:t.reply.character_reply_hanzi}])];
-    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
-     body:JSON.stringify({packId:c.packId,id:c.id,text:value,history,quests:p.quests,unlocks:game.unlocks,affection:p.affection,locked:game.learnedWords.filter(isEnglishLock).map(w=>w.english)})});
-    const data=await res.json();
-    if(!res.ok)throw Error(data.error||'Try sending again.');
+    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',...(hosted?{'Idempotency-Key':crypto.randomUUID()}:{})},
+     body:JSON.stringify({packId:c.packId,id:c.id,text:value,history:hosted?history.slice(-2):history,quests:p.quests,unlocks:game.unlocks,affection:p.affection,locked:hosted?undefined:game.learnedWords.filter(isEnglishLock).map(w=>w.english)})});
+    const credits=res.headers.get('x-remaining-messages');
+    if(hosted&&credits&&/^\d+$/.test(credits))setRemaining(Number(credits));
+    const data=await res.json().catch(()=>null);
+    if(hosted){
+     if(res.status===429)throw Error('Message allowance or rate limit reached.');
+     if(!res.ok&&res.status!==502)throw Error('AI service unavailable.');
+     if(!res.ok||!data?.character_reply_hanzi||!Array.isArray(data.newly_learned_words))throw Error('Invalid AI reply.');
+    }else if(!res.ok)throw Error(data?.error||'Try sending again.');
     reply=data;
    }
    accept(value,reply);write('');
-  }catch(err){report(err instanceof Error?err.message:'Try sending again.')}finally{wait(false)}
+  }catch(err){
+   if(hosted&&ai)setAI(false);
+   report(hosted&&err instanceof TypeError?'AI service unavailable.':err instanceof Error?err.message:'Try sending again.');
+  }finally{wait(false)}
  }
  if(!ready)return <div className="loading">心语</div>;
  if(blocked)return <div role="alert">{blocked} Your save is intact. Reinstall a compatible pack to resume.
@@ -205,14 +238,25 @@ function Chat({practiceMode,roster,openPacks,openSettings,creator,store}:Session
  <main className="grid">
  <Scene c={c} p={p} unlocks={game.unlocks} mood={mood} open={open}/>
  <section className="card chat">
- <Conversation words={game.learnedWords} highlight={game.highlightChunks} addChunk={addChunk} retry={retry} key={c.id} c={c} stage={p.stage} turns={p.turns} practiceMode={practiceMode} pinyin={game.pinyin} busy={busy} hints={hints} notebook={()=>open('Notebook')}/>
+ <Conversation words={game.learnedWords} highlight={game.highlightChunks} addChunk={addChunk} retry={retry} key={c.id} c={c} stage={p.stage} turns={p.turns} practiceMode={practiceMode} pinyin={game.pinyin} busy={busy} hints={hints} notebook={()=>open('Notebook')}>
+  {provider&&<> · {remaining} messages
+   <button className="mined" disabled={busy} onClick={()=>ai?setAI(false):ask(true)}>{ai?'Use Practice':'Try AI'}</button>
+  </>}
+ </Conversation>
+ {consent&&<Modal title="AI chat" kind="popup" close={()=>ask(false)}>
+  <h2>Start AI chat?</h2>
+  <p>{provider} receives your current message, up to 2 recent lines of dialogue, character and language context, and quest progress. Saving a chunk sends the selection and its sentence. Your notebook stays local.</p>
+  <p>You have {remaining} messages left. Each accepted reply uses one message.</p>
+  <div className="flex"><button onClick={()=>ask(false)}>Stay in Practice</button>
+   <button className="primary" onClick={startAI}>Start AI</button></div>
+ </Modal>}
  <div className="composer">
  <div className="hintHead"><button aria-expanded={hints} disabled={busy} onClick={()=>showHints(!hints)}><Lightbulb size={16}/>Need a hint?<ChevronDown size={14}/></button>
  {c.classic&&<button onClick={()=>open('Phrasebook')}><Sparkles size={14}/>Phrase bonus +3</button>}</div>
  {hints&&<div className="hints">{advice.map((a,i)=><button key={i} onClick={()=>{write(a.hanzi);showHints(false);report('');box.current?.focus()}}><small>{a.tone}</small><b lang="zh">{a.hanzi}</b>{game.pinyin&&<span>{a.pinyin}</span>}{a.english}</button>)}</div>}
  {check.locked.map(w=><div role="alert" key={w.id} title={lockMessage(w)}><b>{w.english}</b> · {lockMessage(w)}</div>)}
  {messages.map((message,i)=><div role="status" key={i}>{message}</div>)}
- {error&&<div role="alert">{error}</div>}
+ {error&&<div role="alert">{error}{provider&&!ai&&<button onClick={()=>report('')}>Continue in Practice</button>}</div>}
  <div className={'editor '+(check.locked.length||check.count>c.max_english_words?'invalid':'')}>
  <div className="field">
  <div ref={overlay} className="marks" aria-hidden>{text.split(/([A-Za-z]+)/).map((part,i)=>{

@@ -21,13 +21,13 @@ function Bubble({c,reply,pinyin}:{c:Character;reply?:ChatTurnResponse;pinyin:boo
  {tip&&<div className="tip">{c.tip}</div>}
  </div></div>
 }
-export function Conversation({c,stage,turns,practiceMode,pinyin,busy,hints,notebook,retry,words,highlight,addChunk}:{words:LearnedEntry[];highlight:boolean;addChunk:(entry:LearnedEntry)=>void;retry:(index:number,attempt:string)=>void;c:Character;stage:number;turns:Turn[];practiceMode:boolean;pinyin:boolean;busy:boolean;hints:boolean;notebook:()=>void}){
+export function Conversation({c,stage,turns,practiceMode,pinyin,busy,hints,notebook,retry,words,highlight,addChunk,children}:{children?:React.ReactNode;words:LearnedEntry[];highlight:boolean;addChunk:(entry:LearnedEntry)=>void;retry:(index:number,attempt:string)=>void;c:Character;stage:number;turns:Turn[];practiceMode:boolean;pinyin:boolean;busy:boolean;hints:boolean;notebook:()=>void}){
  const staged=c.stages.length>0;
  const feed=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(feed.current)feed.current.scrollTop=feed.current.scrollHeight},[turns.length,busy,hints]);
  return <>
  <div className="chatHead"><div className="stageIcon"><Coffee size={21}/></div><div><small>Stage 0{stage}</small><h3>{c.stages[stage-1]?.name??c.scene}</h3></div>
- <span title={practiceMode?'Scripted replies and a limited English dictionary':'AI conversation'}>{practiceMode?'Practice mode':'AI chat'}</span></div>
+ <span title={practiceMode?'Scripted replies and a limited English dictionary':'AI conversation'}>{practiceMode?'Practice mode':'AI chat'}{children}</span></div>
  <ChunkReader c={c} stage={stage} words={words} highlight={highlight} addChunk={addChunk} practiceMode={practiceMode}>
  <div className="feed" ref={feed} aria-live="polite">
  <div className="divider"><i/>{c.scene}<i/></div>

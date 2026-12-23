@@ -1,7 +1,7 @@
 import {prepareChunkSelection,type ChunkDefinition} from '../../../lib/gameEngine';
 import {selfHosted} from '../../../lib/hostedPractice';
 
-export const POST=selfHosted(async request=>{
+export const POST=selfHosted('definition',async request=>{
  const input=await request.json().catch(()=>null);
  const sentence=input?.full_sentence_hanzi;
  const chunk=typeof input?.chunk_hanzi==='string' ? prepareChunkSelection(input.chunk_hanzi) : null;

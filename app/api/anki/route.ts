@@ -14,7 +14,7 @@ function validEntry(w:Word){
  try { sceneMedia(w); return true } catch { return false }
 }
 
-export const POST=selfHosted(async request=>{
+export const POST=selfHosted('deck',async request=>{
  const words:Word[]=await request.json().catch(()=>null);
  if(!Array.isArray(words)||!words.length||!words.every(validEntry))return new Response(null,{status:400});
  try{

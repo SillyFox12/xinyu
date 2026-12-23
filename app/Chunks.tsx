@@ -117,7 +117,7 @@ export function ChunkReader({c,stage,words,highlight,addChunk,practiceMode,child
   }
   wait(true);
   try {
-   const response=await fetch('/api/define-chunk',{method:'POST',headers:{'Content-Type':'application/json'},
+   const response=await fetch('/api/define-chunk',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},
     body:JSON.stringify({chunk_hanzi:hanzi,full_sentence_hanzi:sentence})});
    if(!response.ok)throw Error();
    const definition:ChunkDefinition=await response.json();
