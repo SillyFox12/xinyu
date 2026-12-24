@@ -7,7 +7,7 @@ import {GuestSettings} from './GuestSettings';
 import {OfflinePreview,TtsActivity,useGameStore} from '../hooks/useGameStore';
 import {BgmPlayer} from '../components/BgmPlayer';
 import {markExported} from '../lib/ankiExport';
-import {available,isEnglishLock,validate} from '../lib/gameEngine';
+import {available,isEnglishLock,tokens,validate,type Capture} from '../lib/gameEngine';
 import {practice,suggestions} from '../lib/practice';
 import type {ChatTurnResponse} from '../lib/chat';
 import {assetPath,Avatar,Briefing,Gallery,Modal,Notebook,Partners} from './Panels';
@@ -143,6 +143,7 @@ function CreatorTools({creator,store}:{creator:Creator;store:Store}){
 function Chat({practiceMode:local,roster,openPacks,openSettings,creator,store}:SessionProps & {store:Store}){
  const hosted=useContext(OfflinePreview)&&!creator;
  const [provider,setProvider]=useState(''),[remaining,setRemaining]=useState(0);
+ const [guest,setGuest]=useState(false);
  const [consent,ask]=useState(false),[ai,setAI]=useState(false);
  const practiceMode=hosted?!ai:local;
  useEffect(()=>{
@@ -150,7 +151,7 @@ function Chat({practiceMode:local,roster,openPacks,openSettings,creator,store}:S
   const controller=new AbortController();
   fetch('/api/ai/status',{signal:controller.signal,cache:'no-store'}).then(r=>r.json()).then(s=>{
    if(s.available&&typeof s.provider==='string'&&Number.isSafeInteger(s.remaining)){
-    setProvider(s.provider);setRemaining(s.remaining);
+    setProvider(s.provider);setRemaining(s.remaining);setGuest(s.guest===true);
    }
   }).catch(()=>{ /* Practice remains available offline. */ });
   return ()=>controller.abort();
@@ -195,11 +196,13 @@ function Chat({practiceMode:local,roster,openPacks,openSettings,creator,store}:S
      body:JSON.stringify({packId:c.packId,id:c.id,text:value,history:hosted?history.slice(-2):history,quests:p.quests,unlocks:game.unlocks,affection:p.affection,locked:hosted?undefined:game.learnedWords.filter(isEnglishLock).map(w=>w.english)})});
     const credits=res.headers.get('x-remaining-messages');
     if(hosted&&credits&&/^\d+$/.test(credits))setRemaining(Number(credits));
+    if(guest&&credits==='0')setAI(false);
     const data=await res.json().catch(()=>null);
     if(hosted){
      if(res.status===429)throw Error('Message allowance or rate limit reached.');
      if(!res.ok&&res.status!==502)throw Error('AI service unavailable.');
-     if(!res.ok||!data?.character_reply_hanzi||!Array.isArray(data.newly_learned_words))throw Error('Invalid AI reply.');
+     if(!res.ok||!data?.character_reply_hanzi||!Array.isArray(data.newly_learned_words)||
+        tokens(value).some(word=>!data.newly_learned_words.some((w:Capture)=>w?.english===word)))throw Error('Invalid AI reply.');
     }else if(!res.ok)throw Error(data?.error||'Try sending again.');
     reply=data;
    }
@@ -239,12 +242,12 @@ function Chat({practiceMode:local,roster,openPacks,openSettings,creator,store}:S
  <Scene c={c} p={p} unlocks={game.unlocks} mood={mood} open={open}/>
  <section className="card chat">
  <Conversation words={game.learnedWords} highlight={game.highlightChunks} addChunk={addChunk} retry={retry} key={c.id} c={c} stage={p.stage} turns={p.turns} practiceMode={practiceMode} pinyin={game.pinyin} busy={busy} hints={hints} notebook={()=>open('Notebook')}>
-  {provider&&<> · {remaining} messages
-   <button className="mined" disabled={busy} onClick={()=>ai?setAI(false):ask(true)}>{ai?'Use Practice':'Try AI'}</button>
+  {provider&&<> · {remaining} {guest?'AI exchange':'message'}{remaining!==1&&'s'}
+   {(!guest||remaining>0)&&<button className="mined" disabled={busy} onClick={()=>ai?setAI(false):ask(true)}>{ai?'Use Practice':guest?'Try AI free':'Try AI'}</button>}
   </>}
  </Conversation>
  {consent&&<Modal title="AI chat" kind="popup" close={()=>ask(false)}>
-  <h2>Start AI chat?</h2>
+  <h2>{guest?'Start your free trial?':'Start AI chat?'}</h2>
   <p>{provider} receives your current message, up to 2 recent lines of dialogue, character and language context, and quest progress. Saving a chunk sends the selection and its sentence. Your notebook stays local.</p>
   <p>You have {remaining} messages left. Each accepted reply uses one message.</p>
   <div className="flex"><button onClick={()=>ask(false)}>Stay in Practice</button>

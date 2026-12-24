@@ -1,4 +1,5 @@
 import {classicId} from './packFormat';
+import {experimentReport,learningSummary,safeEvent,type Options,type TrialEvent} from './trialAnalytics';
 import {checkStories,gameKey,mismatch,writeVerified,type Save} from './saveGame';
 
 export const packKey='xinyu.packs.v1';
@@ -22,20 +23,31 @@ export function handoff(disk:Storage,guestId:string,accountId:string) {
   return disk.getItem(key)===accountId;
 }
 
-export function measure(consent:boolean,input:unknown[]) {
+export function measure(consent:boolean,input:unknown[],options:Options={}) {
   const counts={visit:0,start:0,exchange:0,learning:0,return:0,upgrade_intent:0};
   type Event={name:keyof typeof counts;id:string;sessionId:string;at:number};
-  const events:Event[]=[];
+  const events:(Event|TrialEvent)[]=[];
+  const trials:TrialEvent[]=[];
+  if(consent&&options.local){
+    const summary=learningSummary(options.local);
+    return {events:summary?[summary]:[],counts};
+  }
   const seen=new Set<string>();
   if(consent) for(const value of input) {
     if(!value||typeof value!=='object') continue;
     const {name,id,sessionId,at}=value as Event;
-    if(typeof name!=='string'||!Object.hasOwn(counts,name)||!Number.isSafeInteger(at)||
+    if(typeof name!=='string'||!Number.isSafeInteger(at)||
        typeof id!=='string'||!uuid.test(id)||typeof sessionId!=='string'||!uuid.test(sessionId)||seen.has(id)) continue;
+    if('cohort' in value||'participantId' in value||'pack' in value){
+      if(!safeEvent(value,uuid)) continue;
+      trials.push(value);
+      events.push(value);
+    }else if(Object.hasOwn(counts,name)) events.push({name,id,sessionId,at});
+    else continue;
     seen.add(id);
-    events.push({name,id,sessionId,at});
-    counts[name]++;
+    if(Object.hasOwn(counts,name)) counts[name]++;
   }
+  if(consent&&options.asOf!==undefined) return {events,counts,report:experimentReport(trials,options.asOf,options.coverage)};
   return {events,counts};
 }
 

@@ -1,4 +1,4 @@
-import type {Economy,Pool,Policy} from './hostedRuntime';
+import type {Economy,Identity,Pool,Policy} from './hostedRuntime';
 
 type Attempt={chargeId?:string;cost?:number};
 export type Receipt={attempts:Attempt[];reply?:unknown};
@@ -25,8 +25,24 @@ export function stopped(records:Records,route:string){
   return halted.has(route)||halted.has('*');
 }
 
-export function remaining(records:Records,e:Economy,owner:string){
-  return Math.max(0,(e.accounts[owner]?.messages??0)-(ledger(records).messages.get(owner)??0));
+function allowance(records:Records,e:Economy,who:Identity){
+  if(!who.guestId) return e.accounts[who.account];
+  if(who.account!=='guest:'+who.guestId) return;
+  const key='cohort:'+who.guestId;
+  if(!records.has(key)&&e.trialDraw) records.set(key,e.trialDraw()<0.5?3:5);
+  const cohort=records.get(key);
+  const messages=cohort??e.guestExchanges;
+  if(amount(messages)) return {pool:'trial' as const,messages,cohort};
+}
+
+export function balance(records:Records,e:Economy,who:Identity){
+  const grant=allowance(records,e,who);
+  const used=ledger(records).messages.get(who.account)??0;
+  return {cohort:grant&&'cohort' in grant?grant.cohort:undefined,remaining:Math.max(0,(grant?.messages??0)-used)};
+}
+
+export function remaining(records:Records,e:Economy,who:Identity){
+  return balance(records,e,who).remaining;
 }
 
 export function recover(records:Records,id:string,fingerprint:string){
@@ -37,10 +53,11 @@ export function recover(records:Records,id:string,fingerprint:string){
   return result;
 }
 
-export function holdFunds(records:Records,e:Economy,id:string,owner:string,p:Policy,message:boolean,fingerprint:string){
+export function holdFunds(records:Records,e:Economy,id:string,who:Identity,p:Policy,message:boolean,fingerprint:string){
   const {holds,messages,spent}=ledger(records);
   if(!e.enabled||stopped(records,p.route)) return 503;
-  const account=e.accounts[owner];
+  const owner=who.account;
+  const account=allowance(records,e,who);
   if(!account||!amount(account.messages)) return 403;
   const {pool}=account;
   const used=messages.get(owner)??0;

@@ -1,7 +1,9 @@
 export type Feature='chat'|'speech'|'definition'|'deck';
-export type Identity={session:string;account:string;network:string};
+export type Identity={session:string;account:string;network:string;guestId?:string};
 export type Pool='trial'|'subscriber';
 export type Economy={
+  guestExchanges?:number;
+  trialDraw?:()=>number;
   enabled:boolean;
   limits:Record<Pool|'global',number>;
   accounts:Record<string,{pool:Pool;messages:number}>;
@@ -16,7 +18,7 @@ export type Policy=Price & {
 export type HostedRuntime={
   economy?:Economy;
   policies:Record<Feature,Policy>;
-  limits:Record<keyof Identity|'windowMs'|'concurrent',number>;
+  limits:Record<'session'|'account'|'network'|'windowMs'|'concurrent',number>;
   store:{atomic<T>(update:(records:Map<string,unknown>)=>T):T};
   now():number;
   identify(request:Request):Identity|undefined;

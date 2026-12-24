@@ -3,7 +3,7 @@ import {gameRegistry} from './packRegistry';
 import {createHash} from 'node:crypto';
 import {parseReply} from './chat';
 import {eligibleQuests,tokens,type Word} from './gameEngine';
-import {finish,holdFunds,reconcile,recover,remaining,stopped,type Receipt} from './hostedEconomy';
+import {balance,finish,holdFunds,reconcile,recover,remaining,stopped,type Receipt} from './hostedEconomy';
 
 const reject=(status:number)=>Response.json({error:status===429?'Message allowance or rate limit reached. Use Practice or try again later.':
   status===502?'Invalid reply or provider unavailable. Try again or use Practice.':
@@ -62,7 +62,7 @@ function reserve(rt:HostedRuntime,who:Identity,action:string,feature:Feature,p:P
       updates.set(key,{...window,count:window.count+1});
     }
     if(economy){
-      const denied=holdFunds(records,economy,replay,owner,p,feature==='chat',fingerprint);
+      const denied=holdFunds(records,economy,replay,who,p,feature==='chat',fingerprint);
       if(denied) return denied;
     }
     updates.forEach((value,key)=>records.set(key,value));
@@ -147,14 +147,14 @@ export async function aiSession(request:Request){
     const economy=rt?.economy;
     if(process.env.XINYU_HOSTED_AI!=='1'||process.env.XINYU_HOSTED_PRACTICE==='1'||!text(hostedKey())||
        !rt?.start||!rt.provider||!who||!economy?.enabled) return unavailable();
-    const left=rt.store.atomic(records=>stopped(records,rt.policies.chat.route)?0:remaining(records,economy,who.account));
+    const offer=rt.store.atomic(records=>stopped(records,rt.policies.chat.route)?{remaining:0}:balance(records,economy,who));
     if(request.method==='POST'){
       if(request.headers.get('origin')!==new URL(request.url).origin) return reject(403);
-      if(!left) return reject(429);
+      if(!offer.remaining) return reject(429);
       await rt.start(who);
       if(!rt.consent(who)) return reject(403);
     }
-    return Response.json({available:true,provider:rt.provider,remaining:left},{headers:{'Cache-Control':'no-store'}});
+    return Response.json({available:true,guest:!!who.guestId,provider:rt.provider,...offer},{headers:{'Cache-Control':'no-store'}});
   }catch{return unavailable()}
 }
 
@@ -189,7 +189,7 @@ export async function hostedRequest(feature:Feature,request:Request){
       finally{release(receipt)}
     }
     const {economy}=rt;
-    if(economy) response.headers.set('x-remaining-messages',String(rt.store.atomic(r=>remaining(r,economy,who.account))));
+    if(economy) response.headers.set('x-remaining-messages',String(rt.store.atomic(r=>remaining(r,economy,who))));
     return response;
   }catch{return reject(503)}
 }

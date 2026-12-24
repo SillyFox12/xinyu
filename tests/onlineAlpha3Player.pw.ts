@@ -1,4 +1,5 @@
-import {test as base,expect,type Page,type Route} from '@playwright/test';
+import {chromium,test as base,expect,type Page,type Route} from '@playwright/test';
+import {remaining,holdFunds,finish} from '../lib/hostedEconomy';
 import {build} from 'esbuild';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
@@ -45,7 +46,7 @@ base.beforeAll(async()=>{
   html = '<!DOCTYPE html><meta charset="utf-8"><style>'+css+'</style><div id="player"></div><script src="/player.js"></script>';
 });
 type Mock = {
-  calls:string[]; starts:number; remaining:number;
+  calls:string[]; starts:number; remaining:number; guest?:boolean;
   respond:(route:Route)=>Promise<void>;
 };
 
@@ -78,7 +79,7 @@ const test = base.extend<{mock:Mock}>({
       inspect('non-provider request',JSON.stringify([url.href,request.postData(),await request.allHeaders()]));
       if (url.origin===baseURL) {
         if (path==='/api/ai/status' && request.method()==='GET')
-          return route.fulfill({json:{available:true,provider:'MockRouter',remaining:mock.remaining}});
+          return route.fulfill({json:{available:true,provider:'MockRouter',remaining:mock.remaining,guest:mock.guest}});
         if (path==='/api/ai/start' && request.method()==='POST') {
           mock.starts++;
           return route.fulfill({json:{remaining:mock.remaining}});
@@ -129,6 +130,206 @@ async function send(page:Page,text:string) {
   await box(page).fill(text);
   await button(page,/^Send$/).click();
 }
+
+test.describe('[TRY-02] Lin teaches coffee during the guest trial',()=>{
+  const mixed = '我喜欢喝 coffee。';
+  const mandarin = '我喜欢喝咖啡。';
+  const coffee = {english:'coffee',hanzi:'咖啡',pinyin:'kāfēi'};
+
+  test.beforeEach(async({page,mock})=>{
+    mock.guest = true;
+    await open(page);
+    await expect(button(page,/^Notebook 0$/)).toBeVisible();
+    const consent = await offer(page);
+    await consent.getByRole('button',{name:/start ai/i}).click();
+    await expect(head(page)).toContainText(/AI chat/i);
+  });
+
+  test('one structured capture locks English and accepts Mandarin reuse',async({page,mock})=>{
+    const sent:string[] = [];
+    mock.respond = route=>{
+      const {id,text} = route.request().postDataJSON();
+      expect(id).toBe(lin.id);
+      sent.push(text);
+      const answer = text===mixed ? reply : {
+        ...reply,character_reply_hanzi:'你每天都喝吗？',character_reply_pinyin:'Nǐ měitiān dōu hē ma?',
+        english_translation:'Do you drink it every day?',newly_learned_words:[],completed_micro_quests:[]
+      };
+      return route.fulfill({headers:{'x-remaining-messages':String(mock.remaining-sent.length)},
+        json:{...answer,grammar_correction:{...answer.grammar_correction,user_original:text}}});
+    };
+    await send(page,mixed);
+    await expect(answers(page)).toHaveCount(2);
+    const notebook = button(page,/^Notebook 1$/);
+    await expect(notebook).toBeVisible();
+    const first = await save(page);
+    expect(first.packs[classicId].stories.lin.turns).toMatchObject([
+      {text:mixed,reply:{newly_learned_words:[coffee]}}
+    ]);
+    expect(first.learnedWords).toMatchObject([{...coffee,characterId:lin.id,mandarin_usage_count:0}]);
+    await notebook.click();
+    const entry = page.getByRole('dialog').getByRole('article');
+    await expect(entry).toHaveCount(1);
+    for (const value of Object.values(coffee)) await expect(entry).toContainText(value);
+    await button(page,/^Close$/).click();
+
+    await box(page).fill(mixed);
+    await expect(button(page,/^Send$/)).toBeDisabled();
+    await box(page).press('Enter');
+    await expect(page.locator('.composer').getByRole('alert')).toContainText('咖啡');
+    expect(sent).toEqual([mixed]);
+    expect(await save(page)).toEqual(first);
+
+    await send(page,mandarin);
+    await expect(answers(page)).toHaveCount(3);
+    expect(sent).toEqual([mixed,mandarin]);
+    await expect.poll(async()=> (await save(page)).learnedWords).toMatchObject([
+      {...coffee,mandarin_usage_count:1}
+    ]);
+  });
+
+  test('dialogue alone cannot complete the lesson without a structured capture',async({page,mock})=>{
+    mock.respond = route=>route.fulfill({json:{...reply,newly_learned_words:[],
+      grammar_correction:{...reply.grammar_correction,user_original:mixed}}});
+    const before = await save(page);
+    await Promise.all([page.waitForResponse('**/api/chat'),send(page,mixed)]);
+    await expect(box(page)).toBeEditable();
+    expect(await save(page)).toEqual(before);
+    await expect(box(page)).toHaveValue(mixed);
+  });
+});
+
+base('[TRY-01/TRY-03] identical onboarding and lesson, stable guest balances after reload and browser restart',async({baseURL},info)=>{
+  base.setTimeout(90000);
+  const onboarding = [];
+  for (const arm of [3,5]) {
+    const profile = info.outputPath('guest-'+arm);
+    const ledger = new Map<string,unknown>();
+    let draws = 0, calls = 0;
+    const economy = {
+      enabled:true,guestExchanges:arm,accounts:{},openingBalance:5000,
+      limits:{trial:5000,subscriber:5000,global:5000},
+      statement:async()=>({balance:5000,charges:[]}),
+      trialDraw:()=>{draws++;return arm===3?0:0.999;}
+    };
+    const policy = {model:'mock',route:'mock',revision:'1',inputRate:1,outputRate:1,
+      input:100,output:100,history:2,timeoutMs:500,retries:0,attemptCost:200,exchangeCost:200,exchangeMs:500,quota:10};
+    const launch = async()=>{
+      const context = await chromium.launchPersistentContext(profile,{
+        baseURL,headless:true,channel:info.project.use.channel,serviceWorkers:'block',...info.project.use.launchOptions
+      });
+      const page = await context.newPage();
+      await context.route(/^https?:/,async route=>{
+        const url = new URL(route.request().url());
+        if (url.origin!==baseURL) return route.abort();
+        if (url.pathname==='/') return route.fulfill({contentType:'text/html',body:html});
+        if (url.pathname==='/player.js') return route.fulfill({contentType:'application/javascript',body:bundle});
+        if (url.pathname==='/api/sfx-tracks') return route.fulfill({json:{tracks:[]}});
+        if (!['/api/chat','/api/ai/status','/api/ai/start'].includes(url.pathname)) return route.abort();
+        // Resolve the actual profile on every request. Only provider I/O and
+        // transport are simulated. The real ledger assigns and debits the arm.
+        const guest = await page.evaluate(()=>JSON.parse(localStorage.getItem('xinyu.guest.v1')!));
+        const who = {guestId:guest.guestId,account:'guest:'+guest.guestId,session:guest.sessionId,network:'local'};
+        if (url.pathname!=='/api/chat') return route.fulfill({json:{
+          provider:'MockRouter',guest:true,available:true,remaining:remaining(ledger,economy,who)
+        }});
+        const id = 'turn-'+(++calls);
+        const denied = holdFunds(ledger,economy,id,who,policy,true,id);
+        if (denied) return route.fulfill({status:denied});
+        finish(ledger,id,{attempts:[{chargeId:id,cost:100}],reply});
+        return route.fulfill({json:reply,headers:{'x-remaining-messages':String(remaining(ledger,economy,who))}});
+      });
+      return page;
+    };
+    const guestId = (page:Page)=>page.evaluate(()=>JSON.parse(localStorage.getItem('xinyu.guest.v1')!).guestId);
+    let page = await launch();
+    try {
+      await page.goto('/');
+      const briefing = await page.getByRole('dialog').innerText();
+      await button(page,/^Start chatting$/i).click();
+      await expect(head(page)).toContainText('Practice mode');
+      await expect(head(page)).toContainText(arm+' AI exchanges');
+      await expect(answers(page)).toHaveText([lin.greeting]);
+      expect.soft(draws).toBe(1);
+      expect(calls).toBe(0);
+      const owner = await guestId(page);
+      const consent = await offer(page);
+      const copy = (await consent.innerText()).replace(/\b[35](?= (?:AI )?(?:messages|exchanges))/g,'N');
+      await consent.getByRole('button',{name:/start ai/i}).click();
+      await expect(head(page)).toContainText('AI chat');
+      await send(page,lin.input);
+      await expect(head(page)).toContainText((arm-1)+' AI exchanges');
+      await expect(answers(page)).toHaveText([lin.greeting,reply.character_reply_hanzi]);
+      onboarding.push({briefing,copy,conversation:await page.locator('.feed').innerText()});
+      economy.guestExchanges = 8-arm;
+      for (const restart of [false,true]) {
+        if (restart) {
+          await page.context().close();
+          page = await launch();
+          await page.goto('/');
+        } else await page.reload();
+        await expect(button(page,/Try AI free/i)).toBeVisible();
+        expect(await guestId(page)).toBe(owner);
+        await expect(answers(page)).toHaveText([lin.greeting,reply.character_reply_hanzi]);
+        expect.soft(await head(page).innerText()).toContain((arm-1)+' AI exchanges');
+        expect.soft(draws).toBe(1);
+        expect(calls).toBe(1);
+      }
+    } finally { await page.context().close(); }
+  }
+  expect(onboarding[1]).toEqual(onboarding[0]);
+});
+
+for (const limit of [2,4]) {
+  test('[TRY-01] a new guest can practice freely beside a visible '+limit+'-exchange AI trial offer',async({page,mock})=>{
+    mock.guest = true;
+    mock.remaining = limit;
+    await open(page);
+    await expect(button(page,/try ai|ai trial/i)).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await send(page,lin.input);
+    await expect(answers(page).last()).toHaveText(lin.answer);
+    expect(mock.calls).toEqual([]);
+    expect(mock.starts).toBe(0);
+    await expect(head(page)).toContainText(new RegExp('\\b'+limit+' (?:AI )?(?:messages|exchanges)','i'));
+    await expect(head(page)).not.toContainText(/\b20\b/);
+    const prompt = await offer(page);
+    await expect(prompt).toContainText(/free trial|free (?:AI )?(?:messages|exchanges)|guest trial/i);
+    await expect(prompt).toContainText(new RegExp('\\b'+limit+'\\b'));
+    expect(mock.starts).toBe(0);
+  });
+}
+
+test('[TRY-01] the last accepted exchange returns to playable Practice without a signup or extra request',async({page,mock})=>{
+  mock.guest = true;
+  mock.remaining = 2;
+  await open(page);
+  const consent = await offer(page);
+  await consent.getByRole('button',{name:/start ai|agree and start/i}).click();
+  await expect(head(page)).toContainText(/AI (chat|mode)/i);
+  await expect(head(page)).toContainText(/\b2 (?:AI )?(?:messages|exchanges)/i);
+  mock.respond = route=>route.fulfill({json:reply,headers:{'x-remaining-messages':'1'}});
+  await send(page,lin.input);
+  await expect(answers(page).last()).toHaveText(reply.character_reply_hanzi);
+  await expect(head(page)).toContainText(/\b1 (?:AI )?(?:message|exchange)/i);
+  await expect(head(page)).toContainText(/AI (chat|mode)/i);
+  mock.remaining = 0;
+  mock.respond = route=>route.fulfill({headers:{'x-remaining-messages':'0'},json:{
+    ...reply,character_reply_hanzi:'明天见！',character_reply_pinyin:'Míngtiān jiàn!',english_translation:'See you tomorrow!',
+    newly_learned_words:[],completed_micro_quests:[],grammar_correction:{...reply.grammar_correction,user_original:'再见！'}
+  }});
+  await send(page,'再见！');
+  await expect(answers(page).last()).toHaveText('明天见！');
+  await expect(head(page)).toContainText(/\b0 (?:AI )?(?:messages|exchanges)/i);
+  await expect(head(page)).toContainText(/Practice mode/i);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(box(page)).toBeEditable();
+  await send(page,'谢谢！');
+  await expect(answers(page)).toHaveCount(4);
+  await expect(button(page,/^Notebook 1$/)).toBeVisible();
+  expect(mock.starts).toBe(1);
+  expect(mock.calls).toEqual(['/api/chat','/api/chat']);
+});
 
 test('[PRV-02/03] discloses data before explicit start and keeps declined drafts, notebook and tokens local',async({page,mock})=>{
   await page.addInitScript(entry=>{
